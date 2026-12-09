@@ -90,6 +90,15 @@ function depuisAdzuna(o) {
 /* ================= EURES (portail européen de l'emploi) ================= */
 const MOTS_VIDES = new Set(['de', 'des', 'du', 'la', 'le', 'les', 'en', 'et', 'a', 'au', 'aux', 'un', 'une', 'pour', 'dans', 'sur', 'l', 'd', 'h', 'f']);
 const motsSignificatifs = (expr) => norm(expr).split(' ').filter((m) => m.length > 2 && !MOTS_VIDES.has(m));
+// Racine d'un mot (masculin/féminin, singulier/pluriel) : « assistante » et « assistant » -> « assista »
+const racine = (m) => (m.length > 5 ? m.slice(0, Math.max(5, m.length - 2)) : m);
+const contientMots = (texte, mots) => { const t = ' ' + norm(texte) + ' '; return mots.every((m) => t.includes(' ' + racine(m))); };
+function contientSuite(texte, mots) {
+  const t = norm(texte).split(' ').filter((m) => m.length > 2 && !MOTS_VIDES.has(m));
+  const r = mots.map(racine);
+  for (let i = 0; i + r.length <= t.length; i++) if (r.every((x, k) => t[i + k].startsWith(x))) return true;
+  return false;
+}
 async function eures() {
   if (!motsCles.length) { console.log('EURES : aucun métier dans config.json, source ignorée.'); return []; }
   const eu = { region: 'fri1', departementsNuts: ['FRI12'], pages: 3, ...(config.eures || {}) };
@@ -117,10 +126,8 @@ async function eures() {
         const nuts = (x.locationMap?.FR || []).map((c) => c.toUpperCase());
         if (!nuts.some((c) => eu.departementsNuts.includes(c))) continue;
         // Pertinence : tous les mots dans l'intitulé, ou l'expression entière (mots qui se suivent) dans l'annonce
-        const titre = norm(x.title);
-        const suite = (t) => ' ' + norm(t).split(' ').filter((m) => m.length > 2 && !MOTS_VIDES.has(m)).join(' ') + ' ';
-        const dansTitre = mots.every((m) => titre.includes(m));
-        const dansTexte = suite(`${x.title} ${x.description}`).includes(' ' + mots.join(' ') + ' ');
+        const dansTitre = contientMots(x.title, mots);
+        const dansTexte = contientSuite(`${x.title} ${x.description}`, mots);
         if (!dansTitre && !dansTexte) continue;
         if (!gardees.has(x.id)) gardees.set(x.id, { brut: x, expr });
       }
@@ -201,6 +208,203 @@ async function depuisEures(x, d) {
     dateActualisation: new Date(x.lastModificationDate || x.creationDate).toISOString(),
     url: lienCandidature || `https://europa.eu/eures/portal/jv-se/jv-details/${encodeURIComponent(x.id)}?lang=fr`,
   };
+}
+
+/* ================= CHOISIR LE SERVICE PUBLIC (données ouvertes, fonction publique) ================= */
+// Fichier CSV hebdomadaire publié sur data.gouv.fr (≈150 Mo) : on garde la Gironde et les métiers recherchés.
+function lireCsv(texte, sep = ';') {
+  const lignes = []; let champ = '', ligne = [], guillemets = false;
+  for (let i = 0; i < texte.length; i++) {
+    const c = texte[i];
+    if (guillemets) {
+      if (c === '"') { if (texte[i + 1] === '"') { champ += '"'; i++; } else guillemets = false; } else champ += c;
+    } else if (c === '"') guillemets = true;
+    else if (c === sep) { ligne.push(champ); champ = ''; }
+    else if (c === '\n') { ligne.push(champ.replace(/\r$/, '')); lignes.push(ligne); ligne = []; champ = ''; }
+    else champ += c;
+  }
+  if (champ || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  return lignes;
+}
+const dateFr = (d) => { const m = String(d || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? new Date(`${m[3]}-${m[2]}-${m[1]}T08:00:00Z`) : null; };
+async function servicePublic() {
+  if (!motsCles.length) return [];
+  const csp = { dataset: '6322e99e12175f7eb26ff465', departement: 'Gironde (33)', joursMax: Math.max(joursMax, 45), ...(config.servicePublic || {}) };
+  const ds = await (await fetch(`https://www.data.gouv.fr/api/1/datasets/${csp.dataset}/`)).json();
+  const res = (ds.resources || []).filter((r) => r.format === 'csv' && /offres/i.test(r.title || '') && (r.filesize || 0) > 5e6)
+    .sort((a, b) => (b.last_modified || '').localeCompare(a.last_modified || ''))[0];
+  if (!res) throw new Error('fichier CSV introuvable sur data.gouv.fr');
+  console.log(`Choisir le Service Public : ${res.title} (${Math.round(res.filesize / 1e6)} Mo, mis à jour le ${res.last_modified?.slice(0, 10)})`);
+  const texte = await (await fetch(res.url)).text();
+  const [entete, ...lignes] = lireCsv(texte);
+  const col = (nom) => entete.findIndex((h) => norm(h) === norm(nom));
+  const C = { ref: col('Référence'), org: col('Organisme de rattachement'), metier: col('Métier'), titre: col('Intitulé du poste'), loc: col('Localisation du poste'), lieu: col("Lieu d'affectation"), lieuSimple: col("Lieu d'affectation (sans géolocalisation)"), employeur: col('Employeur'), cat: col('Catégorie'), plein: col('Temps Plein'), nature: col("Nature de l'emploi"), contrat: col('Nature de contrat'), duree: col('Durée du contrat'), pub: col('Date de première publication'), fin: col('Date de fin de publication par défaut'), competences: col('Compétences attendues'), versant: col('Versant'), teletravail: col('Télétravail'), experience: col('Niveau d\'expérience min. requis') };
+  const limite = Date.now() - csp.joursMax * 864e5;
+  const listeMots = motsCles.map(motsSignificatifs).filter((m) => m.length);
+  const out = [];
+  for (const l of lignes) {
+    if (l.length < 5 || l[C.loc] !== csp.departement) continue;
+    const pub = dateFr(l[C.pub]);
+    const fin = dateFr(l[C.fin]);
+    if (pub && pub.getTime() < limite) continue;
+    if (fin && fin.getTime() < Date.now() - 864e5) continue;
+    if (!listeMots.some((mots) => contientMots(`${l[C.titre]} ${l[C.metier]}`, mots))) continue;
+    const lieuTxt = l[C.lieuSimple] || (l[C.lieu] || '').split(':').pop().trim();
+    const cp = ((l[C.lieu] || '').match(/\b(33\d{3})\b/) || [])[1] || '';
+    const villeNom = lieuTxt.replace(/^\d{5}\s*/, '').trim();
+    const ville = villeNom ? await geocoderVille(villeNom, cp) : null;
+    out.push({
+      id: 'CSP' + l[C.ref],
+      source: 'Choisir le Service Public',
+      intitule: sansHtml(l[C.titre]),
+      description: [
+        `Offre de la ${l[C.versant] || 'fonction publique'}${l[C.cat] ? ' – ' + l[C.cat] : ''}.`,
+        l[C.metier] ? `Métier : ${l[C.metier]}.` : '',
+        l[C.nature] ? `${l[C.nature]}.` : '',
+        l[C.competences] ? `Compétences attendues : ${l[C.competences]}` : '',
+        l[C.teletravail] ? `Télétravail : ${l[C.teletravail]}.` : '',
+        'Le texte complet de l’annonce est sur Choisir le Service Public.',
+      ].filter(Boolean).join('\n'),
+      entreprise: sansHtml(l[C.employeur] || l[C.org] || ''),
+      entrepriseDescription: sansHtml(l[C.org] || ''),
+      entrepriseUrl: '',
+      lieu: ville?.nom || villeNom || 'Gironde',
+      codePostal: cp,
+      lat: ville?.lat || null,
+      lng: ville?.lng || null,
+      zoneLarge: !ville,
+      typeContrat: /cdi/i.test(l[C.contrat]) ? 'CDI' : /cdd|contractuel/i.test(`${l[C.contrat]} ${l[C.duree]}`) ? 'CDD' : '',
+      typeContratLibelle: l[C.contrat] || l[C.nature] || '',
+      dureeTravail: /oui/i.test(l[C.plein]) ? 'Temps plein' : /non/i.test(l[C.plein]) ? 'Temps partiel' : '',
+      salaire: '',
+      experience: l[C.experience] || '',
+      metier: l[C.metier] || '',
+      dateCreation: (pub || new Date()).toISOString(),
+      dateActualisation: (pub || new Date()).toISOString(),
+      url: `https://choisirleservicepublic.gouv.fr/nos-offres/filtres/mot-cles/${encodeURIComponent(l[C.ref])}/`,
+    });
+  }
+  console.log(`Choisir le Service Public : ${out.length} offres retenues en Gironde`);
+  return out;
+}
+
+/* ================= JOOBLE (agrégateur, clé gratuite : secret JOOBLE_CLE) ================= */
+async function jooble() {
+  const cle = process.env.JOOBLE_CLE;
+  if (!cle) { console.log('Jooble : clé absente (secret JOOBLE_CLE), source ignorée.'); return []; }
+  if (!motsCles.length) return [];
+  const jb = { lieu: 'Léognan', rayonKm: '26', pages: 2, ...(config.jooble || {}) };
+  const depuis = new Date(Date.now() - joursMax * 864e5).toISOString().slice(0, 10);
+  const out = [];
+  for (const expr of motsCles) {
+    for (let page = 1; page <= jb.pages; page++) {
+      const r = await fetch(`https://jooble.org/api/${encodeURIComponent(cle)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keywords: expr, location: jb.lieu, radius: String(jb.rayonKm), page: String(page), ResultOnPage: '50', datecreatedfrom: depuis }),
+      });
+      if (!r.ok) throw new Error(`Jooble ${r.status} : ${(await r.text()).slice(0, 200)}`);
+      const j = await r.json();
+      const lot = j.jobs || [];
+      console.log(`Jooble « ${expr} » page ${page} : ${lot.length} / ${j.totalCount ?? '?'}`);
+      for (const o of lot) {
+        const villeNom = String(o.location || '').split(',')[0].replace(/\(\d+\)/, '').trim();
+        const ville = villeNom ? await geocoderVille(villeNom) : null;
+        const t = norm(`${o.title} ${o.snippet} ${o.type}`);
+        out.push({
+          id: 'JB' + o.id,
+          source: o.source ? `Jooble (${o.source})` : 'Jooble',
+          intitule: sansHtml(o.title),
+          description: sansHtml(o.snippet) + '\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)',
+          entreprise: sansHtml(o.company),
+          entrepriseDescription: '', entrepriseUrl: '',
+          lieu: ville?.nom || o.location || '',
+          codePostal: '',
+          lat: ville?.lat || null, lng: ville?.lng || null,
+          zoneLarge: !ville && /gironde|\(33\)|bordeaux/i.test(o.location || ''),
+          typeContrat: /\bcdi\b/.test(t) ? 'CDI' : /\bcdd\b/.test(t) ? 'CDD' : /interim/.test(t) ? 'MIS' : '',
+          typeContratLibelle: o.type || '',
+          dureeTravail: /temps partiel|part/.test(t) ? 'Temps partiel' : /temps plein|full/.test(t) ? 'Temps plein' : '',
+          salaire: o.salary || '',
+          experience: '', metier: '',
+          dateCreation: o.updated ? new Date(o.updated).toISOString() : new Date().toISOString(),
+          dateActualisation: o.updated ? new Date(o.updated).toISOString() : new Date().toISOString(),
+          url: o.link,
+        });
+      }
+      if (lot.length < 50) break;
+      await sleep(1000);
+    }
+  }
+  return out;
+}
+
+/* ================= ALERTES E-MAIL (boîte dédiée : secrets ALERTES_EMAIL, ALERTES_MOT_DE_PASSE) ================= */
+// Lit, sans les modifier, les alertes envoyées par les sites d'emploi et en extrait les annonces.
+const SITES_ALERTES = [
+  ['lasecurecrute', 'La Sécu recrute'], ['apec.fr', 'APEC'], ['indeed', 'Indeed'], ['linkedin', 'LinkedIn'],
+  ['welcometothejungle', 'Welcome to the Jungle'], ['hellowork', 'Hellowork'], ['francetravail', 'France Travail'],
+  ['jobteaser', 'JobTeaser'], ['monster', 'Monster'], ['meteojob', 'Meteojob'], ['cadremploi', 'Cadremploi'],
+];
+const LIBELLES_A_IGNORER = /^(voir|postuler|consulter|d[ée]couvrir|se d[ée]sabonner|d[ée]sabonnement|g[ée]rer|modifier|param[eè]tres|afficher|plus d|toutes les|mon compte|connexion|t[ée]l[ée]charger|confidentialit|aide|contact|cliquez|ici$|en savoir|apply|view|see all|unsubscribe|manage)/i;
+async function alertesEmail() {
+  const { ALERTES_EMAIL: user, ALERTES_MOT_DE_PASSE: pass } = process.env;
+  if (!user || !pass) { console.log('Alertes e-mail : boîte non configurée, source ignorée.'); return []; }
+  const { ImapFlow } = await import('imapflow');
+  const { simpleParser } = await import('mailparser');
+  const hote = config.alertes?.serveur || (/@(gmail|googlemail)\./i.test(user) ? 'imap.gmail.com' : /@(outlook|hotmail|live)\./i.test(user) ? 'outlook.office365.com' : 'imap.mail.me.com');
+  const client = new ImapFlow({ host: hote, port: 993, secure: true, auth: { user, pass }, logger: false });
+  await client.connect();
+  const out = [];
+  const lock = await client.getMailboxLock('INBOX', { readOnly: true });
+  try {
+    const depuis = new Date(Date.now() - joursMax * 864e5);
+    const uids = await client.search({ since: depuis }, { uid: true });
+    console.log(`Alertes e-mail : ${uids.length} messages depuis le ${depuis.toISOString().slice(0, 10)}`);
+    for await (const msg of client.fetch(uids, { source: true, envelope: true }, { uid: true })) {
+      const exp = (msg.envelope?.from || []).map((f) => f.address || '').join(' ').toLowerCase();
+      const site = SITES_ALERTES.find(([cle]) => exp.includes(cle));
+      if (!site) continue;
+      const mail = await simpleParser(msg.source);
+      const html = mail.html || '';
+      const lignesTexte = (mail.text || sansHtml(html)).split(/\n+/).map((x) => x.trim()).filter(Boolean);
+      const vus = new Set();
+      for (const m of html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+        const lien = m[1].replace(/&amp;/g, '&');
+        const libelle = sansHtml(m[2]).replace(/\s+/g, ' ').trim();
+        if (libelle.length < 6 || libelle.length > 140 || LIBELLES_A_IGNORER.test(libelle) || !/^https?:/.test(lien)) continue;
+        if (/unsubscribe|desabonn|preferences|privacy|confidential|mailto:/i.test(lien)) continue;
+        const cle = norm(libelle);
+        if (vus.has(cle)) continue;
+        vus.add(cle);
+        const i = lignesTexte.findIndex((x) => norm(x).includes(cle));
+        const suite = i >= 0 ? lignesTexte.slice(i + 1, i + 4).filter((x) => !/^https?:|^\[|^\(http/.test(x)) : [];
+        const lieuBrut = suite.find((x) => /\(\d{2,3}\)|\b33\d{3}\b|gironde|bordeaux|m[ée]rignac|pessac|talence|b[eè]gles|l[ée]ognan|gradignan|villenave|cestas|t[ée]l[ée]travail/i.test(x)) || '';
+        const entreprise = suite.find((x) => x !== lieuBrut && x.length < 60) || '';
+        const villeNom = lieuBrut.split(/[,·•|-]/)[0].replace(/\(\d+\)/, '').replace(/\b\d{5}\b/, '').trim();
+        const ville = villeNom ? await geocoderVille(villeNom) : null;
+        out.push({
+          id: 'AL' + Buffer.from(site[1] + cle).toString('base64url').slice(0, 40),
+          source: `${site[1]} (alerte e-mail)`,
+          intitule: libelle,
+          description: `Annonce reçue par alerte e-mail ${site[1]} le ${new Date(mail.date || msg.envelope?.date || Date.now()).toLocaleDateString('fr-FR')}.${entreprise ? '\nEmployeur : ' + entreprise : ''}${lieuBrut ? '\nLieu : ' + lieuBrut : ''}\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.`,
+          entreprise, entrepriseDescription: '', entrepriseUrl: '',
+          lieu: ville?.nom || lieuBrut || '',
+          codePostal: '', lat: ville?.lat || null, lng: ville?.lng || null,
+          zoneLarge: !ville, // les alertes sont déjà réglées sur la zone choisie
+          typeContrat: /\bcdi\b/i.test(suite.join(' ')) ? 'CDI' : /\bcdd\b/i.test(suite.join(' ')) ? 'CDD' : '',
+          typeContratLibelle: '', dureeTravail: '', salaire: '', experience: '', metier: '',
+          dateCreation: new Date(mail.date || Date.now()).toISOString(),
+          dateActualisation: new Date(mail.date || Date.now()).toISOString(),
+          url: lien,
+        });
+      }
+    }
+  } finally {
+    lock.release();
+    await client.logout().catch(() => {});
+  }
+  console.log(`Alertes e-mail : ${out.length} annonces extraites`);
+  return out;
 }
 
 /* ================= FRANCE TRAVAIL (si habilitation) ================= */
@@ -337,7 +541,7 @@ try { await laBonneBoite(); } catch (e) { console.warn('La Bonne Boîte ignorée
 /* ================= ASSEMBLAGE ================= */
 const offres = [];
 const sources = [];
-for (const [nom, fn] of [['EURES', eures], ['France Travail', franceTravail], ['Adzuna', adzuna]]) {
+for (const [nom, fn] of [['EURES', eures], ['Choisir le Service Public', servicePublic], ['Jooble', jooble], ['Alertes e-mail', alertesEmail], ['France Travail', franceTravail], ['Adzuna', adzuna]]) {
   try {
     const l = await fn();
     if (l.length) { offres.push(...l); sources.push(nom); }

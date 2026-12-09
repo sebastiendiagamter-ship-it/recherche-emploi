@@ -20,8 +20,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Outils de lecture des e-mails
+        run: npm install --no-save --no-audit --no-fund imapflow@1 mailparser@3
       - name: Récupérer les offres et les entreprises qui recrutent
         env:
+          JOOBLE_CLE: ${{ secrets.JOOBLE_CLE }}
+          ALERTES_EMAIL: ${{ secrets.ALERTES_EMAIL }}
+          ALERTES_MOT_DE_PASSE: ${{ secrets.ALERTES_MOT_DE_PASSE }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           FT_CLIENT_ID: ${{ secrets.FT_CLIENT_ID }}
