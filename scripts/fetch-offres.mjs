@@ -153,8 +153,8 @@ for (const [nom, fn] of [['France Travail', franceTravail], ['Adzuna', adzuna]])
   }
 }
 if (!offres.length) {
-  console.error('Aucune offre récupérée : data/offres.json est conservé tel quel.');
-  process.exit(sources.length ? 0 : 1);
+  console.log('Aucune offre récupérée (pas de source automatique disponible) : data/offres.json est conservé tel quel.');
+  process.exit(0);
 }
 
 // Dédoublonnage (même id, ou même poste chez le même employeur au même endroit)

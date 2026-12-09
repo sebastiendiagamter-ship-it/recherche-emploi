@@ -136,6 +136,9 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 
 /* Réglages */
 .reglages{max-width:760px}
+.recherche summary{cursor:pointer;list-style:none}.recherche summary::-webkit-details-marker{display:none}
+.ligne-rech{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.ligne-rech .boutons{display:flex;gap:6px;flex-wrap:wrap}
 .metier{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:15px;background:#faf9f6;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer}
 .metier input{width:auto;margin-top:4px;flex:0 0 auto;accent-color:var(--pri)}
 .cases{display:flex;flex-wrap:wrap;gap:6px 14px}
@@ -289,6 +292,44 @@ function noter(t, id, d = maintenant()) {
   S.journal.push({ t, id, d });
 }
 
+/* ---------- Recherches sur les sites d'emploi (Indeed…) ---------- */
+const COMMUNE_DEFAUT = { nom: 'Léognan', cp: '33850', insee: '33238' };
+async function majCommune(ll) {
+  try {
+    const r = await fetch(`https://geo.api.gouv.fr/communes?lat=${ll.lat}&lon=${ll.lng}&fields=nom,code,codesPostaux&format=json`);
+    const c = (await r.json())[0];
+    if (c) { S.zone.commune = { nom: c.nom, cp: c.codesPostaux?.[0] || '', insee: c.code }; enregistrer({ reglages: true }); }
+  } catch { /* commune inchangée */ }
+}
+const auDessus = (v, liste) => liste.find((x) => x >= v) ?? liste[liste.length - 1];
+function metiersRecherche() {
+  const a = S.profil.analyse;
+  const choisis = a?.metiers?.filter((m) => m.choisi).map((m) => m.intitule).filter(Boolean) || [];
+  if (choisis.length) return choisis.slice(0, 8);
+  return S.profil.motsCles.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 8);
+}
+function liensRecherche(q) {
+  const c = S.zone.commune || COMMUNE_DEFAUT, r = S.zone.rayon, e = encodeURIComponent;
+  const dep = (c.cp || c.insee || '33').slice(0, 2);
+  return [
+    ['Indeed', `https://fr.indeed.com/emplois?q=${e(q)}&l=${e(`${c.nom} (${dep})`)}&radius=${auDessus(r, [5, 10, 15, 25, 35, 50, 100])}&sort=date&fromage=14`],
+    ['France Travail', `https://candidat.francetravail.fr/offres/recherche?motsCles=${e(q)}&lieux=${e(c.insee)}&rayon=${Math.min(100, Math.ceil(r / 10) * 10)}&tri=1&offresPartenaires=true`],
+    ['LinkedIn', `https://www.linkedin.com/jobs/search/?keywords=${e(q)}&location=${e(c.nom + ', Nouvelle-Aquitaine, France')}&distance=${auDessus(r / 1.609, [5, 10, 25, 50, 100])}&sortBy=DD&f_TPR=r1209600`],
+    ['Hellowork', `https://www.hellowork.com/fr-fr/emploi/recherche.html?k=${e(q)}&l=${e(c.nom)}`],
+  ];
+}
+function carteRechercheHTML() {
+  const metiers = metiersRecherche();
+  const c = S.zone.commune || COMMUNE_DEFAUT;
+  const ligne = (q, titre, sites) => `<div class="ligne-rech"><b>${esc(titre)}</b><span class="boutons">${liensRecherche(q).filter(([n]) => !sites || sites.includes(n)).map(([n, u], i) => `<a class="btn mini ${i === 0 ? 'pri' : ''}" href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}</span></div>`;
+  const tous = metiers.length > 1 ? metiers.map((m) => `"${m}"`).join(' OR ') : '';
+  return `<details class="carte recherche" ${S.profil.motsCles || metiers.length ? 'open' : ''}><summary><h2 style="display:inline">🔎 Chercher sur Indeed et les sites d'emploi</h2></summary>
+    <p class="hint" style="margin-top:6px">Recherches prêtes, offres les plus récentes d'abord, dans un rayon de ${S.zone.rayon} km autour de ${esc(c.nom)}. Une offre te plaît ? Sur Indeed, <b>Partager → Copier le lien</b>, puis « ＋ Ajouter une offre » ici.</p>
+    ${metiers.length ? (tous ? ligne(tous, 'Tous mes métiers', ['Indeed', 'LinkedIn']) : '') + metiers.map((m) => ligne(m, m)).join('') : `<p class="sous">Aucun métier choisi : <a href="#reglages">importe ton CV</a> pour que Claude te propose des métiers, ou tape une recherche ci-dessous.</p>`}
+    <div class="rangee" style="margin-top:8px"><input id="rechLibre" placeholder="Autre recherche (ex. secrétaire médicale)"><button class="btn" data-act="rechLibre">Indeed</button></div>
+  </details>`;
+}
+
 /* ---------- Offres ---------- */
 let OFFRES = [], META = null, ERREUR_OFFRES = '';
 async function chargerOffres() {
@@ -404,12 +445,14 @@ function vueOffres() {
   l.sort(tri);
 
   const contratsDispo = [...new Set(zone.map((o) => o.typeContrat).filter(Boolean))];
-  const majTxt = META?.genere ? `Mises à jour ${ilya(META.genere)} (${fmtDateHeure(META.genere)})` : '';
+  const auto = OFFRES.length > 0;
+  const majTxt = auto && META?.genere ? `Mises à jour ${ilya(META.genere)} (${fmtDateHeure(META.genere)})` : 'Offres repérées sur Indeed et les autres sites';
   $('#vue').innerHTML = `
     <div class="entete">
       <div><h1>Offres</h1><div class="sous">${esc(majTxt)} · cercle de <b>${S.zone.rayon} km</b> autour de ${esc(S.zone.adresse || 'chez vous')}${horsZone ? ` · ${horsZone} hors zone` : ''}</div></div>
-      <button class="btn" data-act="ajouter">＋ Ajouter une offre</button>
+      <button class="btn pri" data-act="ajouter">＋ Ajouter une offre</button>
     </div>
+    ${carteRechercheHTML()}
     ${ERREUR_OFFRES ? `<div class="bandeau warn">${esc(ERREUR_OFFRES)}</div>` : ''}
     ${META?.exemple ? `<div class="bandeau info">Ce sont des <b>offres d'exemple</b> pour essayer l'appli. Les vraies offres arriveront dès la première récupération automatique.</div>` : META?.demo ? `<div class="bandeau info">Métiers pas encore choisis : ce sont les offres des deux derniers jours autour de Bordeaux. <a href="#reglages">Importe et fais étudier ton CV</a> pour recevoir des offres ciblées.</div>` : ''}
     ${!S.profil.motsCles ? `<div class="bandeau info">📄 <a href="#reglages">Importe ton CV dans Réglages</a> : Claude l'étudie, te propose des métiers et les offres sont ensuite classées selon ton profil.</div>` : ''}
@@ -422,7 +465,7 @@ function vueOffres() {
       <select id="contrat"><option value="">Tous contrats</option>${contratsDispo.map((c) => `<option value="${esc(c)}">${esc(CONTRATS[c] || c)}</option>`).join('')}</select>
       <button class="btn" data-act="mode">${filtres.mode === 'liste' ? '🗺 Carte' : '☰ Liste'}</button>
     </div>
-    ${filtres.mode === 'carte' ? '<div id="carteOffres"></div>' : `<div class="liste">${l.length ? l.map(carteOffreHTML).join('') : `<div class="vide">${filtres.liste === 'atrier' && cpt.toutes ? 'Tout est trié 👍<br>Les nouvelles offres arrivent chaque matin.' : 'Aucune offre ici pour le moment.'}</div>`}</div>`}
+    ${filtres.mode === 'carte' ? '<div id="carteOffres"></div>' : `<div class="liste">${l.length ? l.map(carteOffreHTML).join('') : `<div class="vide">${!cpt.toutes ? 'Aucune offre enregistrée pour l’instant.<br>Cherche avec les boutons Indeed ci-dessus, puis ajoute les offres qui te plaisent avec « ＋ Ajouter une offre ».' : filtres.liste === 'atrier' ? 'Tout est trié 👍' : 'Aucune offre ici pour le moment.'}</div>`}</div>`}
   `;
   $('#tri').value = filtres.tri; $('#contrat').value = filtres.contrat;
   $('#q').addEventListener('input', (e) => { filtres.q = e.target.value; clearTimeout(window._qT); window._qT = setTimeout(() => { const pos = e.target.selectionStart; vueOffres(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }, 250); });
@@ -436,7 +479,7 @@ function carteOffreHTML(o) {
   return `<article class="offre ${e === 'ecartee' ? 'ecartee' : ''}" data-act="ouvrir" data-id="${esc(o.id)}">
     <div class="o-top"><h3>${!vue ? '<span title="Nouvelle" style="color:var(--pri)">● </span>' : ''}${esc(o.intitule)}</h3><span class="score ${classeScore(o.score)}" title="Pertinence">${o.score}</span></div>
     <div class="o-meta">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${o.dist != null ? ` · ${Math.round(o.dist)} km` : ''}</div>
-    <div class="tags">${o.typeContrat ? `<span class="tag pri">${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}<span class="tag">${esc(ilya(o.dateCreation))}</span>${o.source === 'Ajout manuel' ? '<span class="tag">Ajout manuel</span>' : ''}${c ? `<span class="tag ok">Candidature : ${esc(STATUTS[c.statut])}</span>` : ''}</div>
+    <div class="tags">${o.typeContrat ? `<span class="tag pri">${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}<span class="tag">${esc(ilya(o.dateCreation))}</span>${o.manuel || o.source === 'Ajout manuel' ? `<span class="tag">${esc(o.source === 'Ajout manuel' ? 'Ajout manuel' : o.source)}</span>` : ''}${c ? `<span class="tag ok">Candidature : ${esc(STATUTS[c.statut])}</span>` : ''}</div>
     <div class="o-actions">
       <button class="btn mini ${e === 'gardee' ? 'garde' : ''}" data-act="garder" data-id="${esc(o.id)}">${e === 'gardee' ? '★ Gardée' : '☆ Garder'}</button>
       <button class="btn mini" data-act="ecarter" data-id="${esc(o.id)}">${e === 'ecartee' ? 'Remettre' : 'Écarter'}</button>
@@ -487,6 +530,9 @@ function ouvrirOffre(id) {
 function ouvrirAjout() {
   ouvrir(`
     <div class="f-entete"><div><h2>Ajouter une offre</h2><div class="sous">Pour une offre vue sur LinkedIn, Indeed, Welcome to the Jungle, le site d'une entreprise…</div></div><button class="fermer" data-act="fermer">×</button></div>
+    <label>Colle ici le lien ou le partage de l'offre</label>
+    <textarea id="mColle" rows="2" placeholder="Sur Indeed : bouton Partager → Copier, ou copie l'adresse de la page"></textarea>
+    <p class="hint">L'appli remplit les champs ci-dessous à partir de ce que tu colles : vérifie-les.</p>
     <label>Lien de l'offre</label><input id="mUrl" type="url" placeholder="https://…">
     <div class="grille2">
       <div><label>Intitulé du poste *</label><input id="mTitre"></div>
@@ -497,6 +543,23 @@ function ouvrirAjout() {
     <label>Texte de l'offre</label><textarea id="mDesc" rows="8" placeholder="Copie-colle ici le texte de l'annonce : il servira à rédiger la lettre de motivation."></textarea>
     <div class="actions"><button class="btn pri" data-act="enregistrerAjout">Ajouter</button></div>
   `);
+  $('#mColle').addEventListener('input', (e) => analyserCollage(e.target.value));
+  setTimeout(() => $('#mColle').focus(), 50);
+}
+const SITES = { 'indeed.': 'Indeed', 'francetravail.': 'France Travail', 'linkedin.': 'LinkedIn', 'hellowork.': 'Hellowork', 'welcometothejungle.': 'Welcome to the Jungle', 'apec.': 'Apec', 'monster.': 'Monster', 'jobteaser.': 'JobTeaser', 'leboncoin.': 'Leboncoin' };
+function siteDe(url) { const h = (() => { try { return new URL(url).hostname; } catch { return ''; } })(); const k = Object.keys(SITES).find((x) => h.includes(x)); return k ? SITES[k] : (h ? h.replace(/^www\./, '') : ''); }
+function analyserCollage(texte) {
+  const url = (texte.match(/https?:\/\/[^\s<>"]+/) || [''])[0];
+  if (url && !$('#mUrl').value) $('#mUrl').value = url;
+  let reste = texte.replace(url, ' ')
+    .replace(/(découvrez|regardez|check out)( cette| this)? (offre|job|annonce)[^:]*:?/gi, ' ')
+    .replace(/\b(sur|on) (indeed|linkedin|hellowork)\b/gi, ' ')
+    .replace(/[\s]+$/g, '').trim();
+  const morceaux = reste.split(/\s+[-–|•]\s+|\n+/).map((x) => x.trim()).filter((x) => x.length > 1);
+  const [titre, ent, ville] = morceaux;
+  if (titre && !$('#mTitre').value) $('#mTitre').value = titre;
+  if (ent && !$('#mEnt').value) $('#mEnt').value = ent;
+  if (ville && !$('#mVille').value) $('#mVille').value = ville.replace(/\(\d{2,3}\)/, '').trim();
 }
 async function geocoder(q) {
   const urls = [`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&limit=1`, `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=1`];
@@ -515,7 +578,7 @@ async function enregistrerAjout() {
   const ville = $('#mVille').value.trim();
   const g = ville ? await geocoder(ville) : null;
   const o = {
-    id: 'M' + uid(), source: 'Ajout manuel', intitule: titre, entreprise: $('#mEnt').value.trim(),
+    id: 'M' + uid(), source: siteDe($('#mUrl').value.trim()) || 'Ajout manuel', manuel: true, intitule: titre, entreprise: $('#mEnt').value.trim(),
     description: $('#mDesc').value.trim(), lieu: ville, lat: g?.lat || null, lng: g?.lng || null,
     typeContrat: $('#mContrat').value, url: $('#mUrl').value.trim(), dateCreation: maintenant(), maj: maintenant(),
   };
@@ -524,7 +587,7 @@ async function enregistrerAjout() {
   noter('vue', o.id); noter('gardee', o.id);
   enregistrer(); fermer();
   if (!g && ville) toast('Offre ajoutée (ville non trouvée sur la carte).'); else toast('Offre ajoutée dans « Gardées ».');
-  filtres.liste = 'gardee'; rendre();
+  filtres.liste = OFFRES.length ? 'gardee' : 'toutes'; rendre();
 }
 
 /* ================= CANDIDATURES ================= */
@@ -880,7 +943,9 @@ async function utiliserMetiers(bouton) {
   }
   enregistrer({ reglages: true });
   let msg = `Recherche réglée sur ${choisis.length} métier${choisis.length > 1 ? 's' : ''} : les offres sont maintenant classées selon ton profil.`;
-  if (D.ghJeton) {
+  if (!OFFRES.length) {
+    msg = `Recherche réglée sur ${choisis.length} métier${choisis.length > 1 ? 's' : ''}. Les boutons Indeed de l'onglet Offres cherchent maintenant ces métiers autour de chez toi.`;
+  } else if (D.ghJeton) {
     const txt = bouton.innerHTML; bouton.disabled = true; bouton.innerHTML = '<span class="spin"></span> Mise à jour de la recherche…';
     try {
       const lance = await majConfigDepot(mots);
@@ -1046,6 +1111,7 @@ function dessinerCarteZone() {
   };
   const deplacer = (ll, adresse) => {
     S.zone.lat = ll.lat; S.zone.lng = ll.lng;
+    majCommune(ll);
     if (adresse !== undefined) { S.zone.adresse = adresse; $('#adresse').value = adresse; }
     cercle.setLatLng(ll); point.setLatLng(ll);
     enregistrer({ reglages: true }); majPoints(); majNbZone();
@@ -1230,6 +1296,7 @@ document.addEventListener('click', (e) => {
     case 'sync': synchroniser(true); break;
     case 'exporter': exporter(); break;
     case 'choisirCV': $('#fichierCV').click(); break;
+    case 'rechLibre': { const q = $('#rechLibre').value.trim(); if (!q) { toast('Tape d’abord ce que tu cherches.'); break; } window.open(liensRecherche(q)[0][1], '_blank', 'noopener'); break; }
     case 'etudierCV': etudierCV(el); break;
     case 'lireAnalyse': try { appliquerAnalyse(lireJSONAnalyse($('#reponseAnalyse').value)); } catch (err) { toast('Réponse illisible : copie toute la réponse de Claude (' + err.message + ').', 5000); } break;
     case 'utiliserMetiers': utiliserMetiers(el); break;
@@ -1242,6 +1309,8 @@ window.addEventListener('hashchange', router);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { planifierSync(); chargerOffres().then(() => { if (!$('#voile').classList.contains('ouvert') && vueCourante !== 'reglages') rendre(); }); } });
 (async () => {
   await chargerOffres();
+  if (!OFFRES.length) filtres.liste = 'toutes';
+  if (!S.zone.commune && (S.zone.lat !== CENTRE_DEFAUT.lat || S.zone.lng !== CENTRE_DEFAUT.lng)) majCommune(S.zone);
   router();
   afficherEtatSync();
   if (D.ghJeton && D.phrase) synchroniser();
