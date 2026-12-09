@@ -266,9 +266,11 @@ async function servicePublic() {
     if (fin && fin.getTime() < Date.now() - 864e5) continue;
     if (!listeMots.some((mots) => contientMots(`${l[C.titre]} ${l[C.metier]}`, mots))) continue;
     const lieuTxt = l[C.lieuSimple] || (l[C.lieu] || '').split(':').pop().trim();
-    const cp = ((l[C.lieu] || '').match(/\b(33\d{3})\b/) || [])[1] || '';
-    const villeNom = lieuTxt.replace(/^\d{5}\s*/, '').trim();
-    const ville = villeNom ? await geocoderVille(villeNom, cp) : null;
+    const cp = (`${l[C.lieu]} ${l[C.lieuSimple]}`.match(/\b(33\d{3})\b/) || [])[1] || '';
+    // « MERIGNAC 33 MERIGNAC », « 3 RUE FONDAUDEGE 33074 BORDEAUX CEDEX » -> nom de commune
+    const apresCp = cp ? `${l[C.lieu]} ${l[C.lieuSimple]}`.split(cp)[1]?.replace(/cedex.*$/i, '').trim() : '';
+    const villeNom = (apresCp || lieuTxt.replace(/^[^A-Za-zÀ-ÿ]*/, '').replace(/\s+\d.*$/, '')).trim();
+    const ville = (cp && await geocoderVille('', cp)) || (villeNom && await geocoderVille(villeNom)) || null;
     out.push({
       id: 'CSP' + l[C.ref],
       source: 'Choisir le Service Public',
