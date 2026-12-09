@@ -1427,7 +1427,7 @@ window.addEventListener('hashchange', router);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { planifierSync(); Promise.all([chargerOffres(), chargerEntreprises()]).then(() => { if (!$('#voile').classList.contains('ouvert') && vueCourante !== 'reglages') rendre(); }); } });
 (async () => {
   await Promise.all([chargerOffres(), chargerEntreprises()]);
-  if (!OFFRES.length) filtres.liste = ENTREPRISES.length && !S.manuelles.length ? 'entreprises' : 'toutes';
+  if (!OFFRES.length) filtres.liste = ENTREPRISES.length && !toutesOffres().length ? 'entreprises' : 'toutes';
   if (!S.zone.commune && (S.zone.lat !== CENTRE_DEFAUT.lat || S.zone.lng !== CENTRE_DEFAUT.lng)) majCommune(S.zone);
   router();
   afficherEtatSync();
