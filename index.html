@@ -107,6 +107,7 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 .dev-ok{color:var(--ok)} .dev-err{color:var(--bad)} .dev-cours{color:var(--or-fonce)}
 @media (max-width:640px){.dev-table>div{grid-template-columns:1fr}}
 .nav a[hidden]{display:none!important}
+  h1.secret{-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:default}
 .interrupteur{display:flex;gap:10px;align-items:center;font-weight:600}
 .interrupteur input{width:auto}
 .lien-x{border:0;background:none;color:inherit;cursor:pointer;padding:0 0 0 4px;font-size:12px;opacity:.7}
@@ -323,6 +324,23 @@ function debutSemaine(d = new Date()) {
   return x;
 }
 let toastT;
+// Mode développeur : cinq appuis rapides sur le titre « Réglages » l’activent ou le désactivent.
+let appuisSecrets = 0, minuteurSecret = null;
+function appuiSecret() {
+  clearTimeout(minuteurSecret);
+  appuisSecrets++;
+  if (appuisSecrets >= 5) { appuisSecrets = 0; basculerDev(!D.dev); return; }
+  minuteurSecret = setTimeout(() => { appuisSecrets = 0; }, 1500);
+}
+function basculerDev(actif) {
+  D.dev = actif; enregistrerAppareil();
+  journalDev('info', 'Mode développeur ' + (actif ? 'activé' : 'désactivé'));
+  toast(actif ? 'Mode développeur activé.' : 'Mode développeur masqué.');
+  if (actif) location.hash = '#dev';
+  else if (location.hash === '#dev') location.hash = '#reglages';
+  else rendre();
+}
+
 function toast(msg, ms = 2600) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('vu');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('vu'), ms);
@@ -590,9 +608,9 @@ function router() {
 function rendre() {
   for (const m of [carteOffres, carteZone]) if (m) { try { m.stop(); m.off(); m.remove(); } catch { /* carte déjà détruite */ } }
   carteOffres = null; carteZone = null;
+  $('#navDev').hidden = !D.dev;
   ({ offres: vueOffres, candidatures: vueCandidatures, bilan: vueBilan, reglages: vueReglages, dev: vueDev })[vueCourante]();
   majBadges();
-  $('#navDev').hidden = !D.dev;
 }
 function majBadges() {
   const n = toutesOffres().filter((o) => o.score >= 0 && dansZone(o) && !etatOffre(o.id) && !S.offres[o.id]?.vue).length;
@@ -621,7 +639,7 @@ function vueDev() {
   const p = S.profil;
   $('#vue').innerHTML = `
     <div class="entete"><div><h1>Mode développeur</h1><div class="sous">Ce qui se passe dans le robot et dans l'appli. Rien ici n'est modifiable sans le vouloir.</div></div>
-      <button class="btn" data-act="devRafraichir">↻ Actualiser</button></div>
+      <div class="actions"><button class="btn" data-act="devRafraichir">↻ Actualiser</button><button class="btn" data-act="quitterDev">Masquer ce mode</button></div></div>
 
     <div class="carte"><h2>Robot : derniers passages</h2>
       <div id="devRuns" class="sous">Chargement depuis GitHub…</div>
@@ -1685,7 +1703,7 @@ function vueReglages() {
   const p = S.profil;
   $('#vue').innerHTML = `
   <div class="reglages">
-    <div class="entete"><div><h1>Réglages</h1></div></div>
+    <div class="entete"><div><h1 data-act="appuiSecret" class="secret">Réglages</h1></div></div>
 
     <div class="carte" id="carteCV"><h2>Mon CV</h2>
       <p class="hint" style="margin-top:0">Importe ton CV : Claude l'étudie, propose les métiers qui te correspondent et l'appli classe les offres selon ton profil. Le CV sert aussi aux lettres et à la préparation des entretiens. Il reste sur cet appareil (et dans la synchronisation chiffrée si elle est activée).</p>
@@ -1733,10 +1751,6 @@ function vueReglages() {
 
     ${carteExclusionsHTML()}
 
-    <div class="carte"><h2>Mode développeur</h2>
-      <label class="interrupteur"><input type="checkbox" data-act="modeDev" ${D.dev ? 'checked' : ''}> Afficher l’onglet « Dév. » pour suivre l’activité du robot et de l’appli</label>
-      <p class="note">Réglage propre à cet appareil.</p>
-    </div>
 
     <div class="carte"><h2>Rythme</h2>
       <div class="grille2">
@@ -1999,7 +2013,8 @@ document.addEventListener('click', (e) => {
     case 'graph': filtres.graph = v; vueOffres(); break;
     case 'devRafraichir': chargerOffres().then(() => vueDev()); break;
     case 'devViderJournal': localStorage.removeItem(CLE_JDEV); vueDev(); break;
-    case 'modeDev': D.dev = el.checked; enregistrerAppareil(); journalDev('info', 'Mode développeur ' + (D.dev ? 'activé' : 'désactivé')); if (D.dev) { location.hash = '#dev'; } else rendre(); break;
+    case 'appuiSecret': appuiSecret(); break;
+    case 'quitterDev': basculerDev(false); break;
     case 'masquerBandeauCV': D.sansBandeauCV = true; enregistrerAppareil(); vueOffres(); break;
     case 'importer': $('#fichierImport').click(); break;
   }
