@@ -330,7 +330,7 @@ function appuiSecret() {
   clearTimeout(minuteurSecret);
   appuisSecrets++;
   if (appuisSecrets >= 5) { appuisSecrets = 0; basculerDev(!D.dev); return; }
-  minuteurSecret = setTimeout(() => { appuisSecrets = 0; }, 1500);
+  minuteurSecret = setTimeout(() => { appuisSecrets = 0; }, 3000);
 }
 function basculerDev(actif) {
   D.dev = actif; enregistrerAppareil();
