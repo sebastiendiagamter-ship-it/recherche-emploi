@@ -39,10 +39,21 @@ Réglages → Zone de recherche : taper l'adresse de la maison puis « Centrer �
 
 Sans synchronisation, chaque appareil garde ses propres données. Pour les partager :
 
-1. Sur <https://github.com/settings/tokens> : *Generate new token (classic)*, cocher **uniquement `gist`**, sans expiration ou avec une longue durée.
+1. Sur <https://github.com/settings/tokens> : *Generate new token (classic)*, cocher **`gist`** et **`public_repo`**, sans expiration ou avec une longue durée. (`public_repo` permet à l'appli de régler la récupération du matin sur les métiers choisis après l'étude du CV.)
 2. Dans l'appli, Réglages → Synchronisation : coller ce jeton et choisir une **phrase secrète**. Faire de même sur l'autre appareil avec **le même jeton et la même phrase**.
 
 Les données (candidatures, CV, lettres) sont chiffrées sur l'appareil (AES-256) avant d'être envoyées dans un Gist secret. Sans la phrase, le contenu est illisible. **Si la phrase est perdue, la copie synchronisée l'est aussi** : penser à « Exporter mes données » de temps en temps.
+
+## Mon CV : étude et métiers proposés
+
+Réglages → **Mon CV** → « Importer mon CV » (PDF, Word .docx, texte, ou photo). Le texte est lu sur l'appareil, puis « Étudier mon CV » demande à Claude :
+un résumé du profil, 5 à 8 métiers à viser (avec le niveau d'adéquation et les mots-clés utilisés dans les offres), les compétences repérées et 3 conseils pour améliorer le CV.
+
+Cocher les métiers retenus puis « Chercher des offres pour ces métiers » :
+- les offres sont aussitôt classées selon ces métiers ;
+- si un jeton GitHub est renseigné, l'appli met aussi à jour `config.json` et relance la récupération : les offres de ces métiers arrivent quelques minutes plus tard, puis chaque matin.
+
+Un CV scanné ou pris en photo n'a pas de texte lisible : il faut alors une clé API Claude (Claude lit directement le document) ou coller le texte à la main.
 
 ## Claude (lettres et entretiens)
 

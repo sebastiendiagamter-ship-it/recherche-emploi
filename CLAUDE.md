@@ -7,4 +7,5 @@ Web app statique sur GitHub Pages, utilisée sur iPhone et PC. Tout est en fran�
 - Synchro : état chiffré AES-GCM (PBKDF2) dans un Gist secret ; `fusionner()` fusionne par `maj` (candidatures, offres manuelles), par `m` (tri des offres) et par `majReglages` (profil, zone).
 - Bilan : calculé depuis `S.journal` (`vue`, `gardee`, `envoi`, `relance`, `entretien`), un seul événement par offre ou candidature, sauf pour `relance`.
 - Offres : `data/offres.json`, régénéré chaque matin par `.github/workflows/offres.yml` → `scripts/fetch-offres.mjs` (API France Travail Offres d'emploi v2, secrets `FT_CLIENT_ID` / `FT_CLIENT_SECRET`). Le filtre du cercle se fait dans l'appli.
+- CV : import (pdf.js et mammoth chargés à la demande depuis cdnjs), étude par Claude → `S.profil.analyse` (métiers, mots-clés). « Chercher des offres pour ces métiers » remplit `profil.motsCles` et, avec le jeton GitHub, réécrit `config.json` via l'API puis relance le workflow.
 - Ne jamais mettre de données personnelles (CV, candidatures) dans le dépôt.

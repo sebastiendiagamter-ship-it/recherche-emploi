@@ -136,6 +136,8 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 
 /* Réglages */
 .reglages{max-width:760px}
+.metier{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:15px;background:#faf9f6;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer}
+.metier input{width:auto;margin-top:4px;flex:0 0 auto;accent-color:var(--pri)}
 .cases{display:flex;flex-wrap:wrap;gap:6px 14px}
 .cases label{font-weight:500;display:flex;align-items:center;gap:6px;margin:4px 0;font-size:15px}
 .cases input{width:auto}
@@ -372,8 +374,8 @@ function router() {
   window.scrollTo(0, 0);
 }
 function rendre() {
-  if (carteOffres) { carteOffres.remove(); carteOffres = null; }
-  if (carteZone) { carteZone.remove(); carteZone = null; }
+  for (const m of [carteOffres, carteZone]) if (m) { try { m.stop(); m.off(); m.remove(); } catch { /* carte déjà détruite */ } }
+  carteOffres = null; carteZone = null;
   ({ offres: vueOffres, candidatures: vueCandidatures, bilan: vueBilan, reglages: vueReglages })[vueCourante]();
   majBadges();
 }
@@ -410,6 +412,7 @@ function vueOffres() {
     </div>
     ${ERREUR_OFFRES ? `<div class="bandeau warn">${esc(ERREUR_OFFRES)}</div>` : ''}
     ${META?.exemple ? `<div class="bandeau info">Ce sont des <b>offres d'exemple</b> pour essayer l'appli. Les vraies offres France Travail arriveront dès que la récupération automatique sera branchée (voir le guide d'installation).</div>` : META?.demo ? `<div class="bandeau info">Métier pas encore renseigné : l'appli affiche toutes les offres publiées hier en Gironde. Renseigne le métier dans <code>config.json</code> pour des offres ciblées.</div>` : ''}
+    ${!S.profil.motsCles ? `<div class="bandeau info">📄 <a href="#reglages">Importe ton CV dans Réglages</a> : Claude l'étudie, te propose des métiers et les offres sont ensuite classées selon ton profil.</div>` : ''}
     <div class="chips">
       ${[['atrier', 'À trier'], ['gardee', '★ Gardées'], ['ecartee', 'Écartées'], ['toutes', 'Toutes']].map(([k, t]) => `<button class="chip ${filtres.liste === k ? 'on' : ''}" data-act="liste" data-v="${k}">${t}<span class="n">${cpt[k]}</span></button>`).join('')}
     </div>
@@ -456,7 +459,7 @@ function dessinerCarteOffres(l) {
       .addTo(carteOffres)
       .bindPopup(bulle);
   }
-  carteOffres.fitBounds(cercle.getBounds(), { padding: [10, 10] });
+  carteOffres.fitBounds(cercle.getBounds(), { padding: [10, 10], animate: false });
 }
 
 /* ----- Détail d'une offre ----- */
@@ -593,7 +596,7 @@ function ouvrirCandidature(id) {
         <button class="btn" data-act="copier" data-champ="lettre">Copier</button>
         <button class="btn" data-act="imprimer" data-id="${esc(c.id)}">Imprimer / PDF</button>
       </div>
-      ${!S.profil.cv ? '<p class="hint">💡 Colle ton CV dans Réglages : la lettre sera bien plus personnalisée.</p>' : ''}
+      ${!S.profil.cv ? '<p class="hint">💡 Importe ton CV dans Réglages : la lettre sera bien plus personnalisée.</p>' : ''}
     </div>
     <div class="section">
       <h3>Préparation de l'entretien</h3>
@@ -683,14 +686,7 @@ async function claude(type, id, bouton) {
   }
   const txt = bouton.innerHTML; bouton.disabled = true; bouton.innerHTML = '<span class="spin"></span> Rédaction…';
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': D.claudeCle, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: D.claudeModele || 'claude-sonnet-5-5', max_tokens: 2500, messages: [{ role: 'user', content: prompt }] }),
-    });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error?.message || r.status);
-    const texte = (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+    const texte = await appelClaude(prompt, 2500);
     if (c[type] && !confirm('Remplacer le texte actuel par la nouvelle version ?')) return;
     c[type] = texte; c.maj = maintenant(); enregistrer();
     ouvrirCandidature(c.id);
@@ -699,6 +695,205 @@ async function claude(type, id, bouton) {
     toast('Claude n’a pas répondu : ' + e.message, 5000);
   } finally { bouton.disabled = false; bouton.innerHTML = txt; }
 }
+async function appelClaude(contenu, maxTokens = 2500) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': D.claudeCle, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: D.claudeModele || 'claude-sonnet-5-5', max_tokens: maxTokens, messages: [{ role: 'user', content: contenu }] }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error?.message || 'erreur ' + r.status);
+  return (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+}
+
+/* ----- CV : import, étude par Claude, application à la recherche ----- */
+const LIBS = {
+  pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  mammoth: 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
+};
+const scriptsCharges = {};
+function chargerScript(url) {
+  return (scriptsCharges[url] ||= new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = url; s.onload = ok;
+    s.onerror = () => { delete scriptsCharges[url]; ko(new Error('bibliothèque de lecture indisponible (connexion ?)')); };
+    document.head.appendChild(s);
+  }));
+}
+let fichierCV = null; // fichier brut gardé en mémoire (non enregistré) pour les CV scannés
+async function lireCV(f) {
+  const nom = f.name, ext = (nom.split('.').pop() || '').toLowerCase();
+  const buf = await f.arrayBuffer();
+  let texte = '';
+  fichierCV = null;
+  if (ext === 'pdf' || f.type === 'application/pdf') {
+    await chargerScript(LIBS.pdf);
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker;
+    const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const c = await (await doc.getPage(i)).getTextContent();
+      let ligne = ''; const lignes = [];
+      for (const it of c.items) { ligne += it.str; if (it.hasEOL) { lignes.push(ligne); ligne = ''; } }
+      if (ligne) lignes.push(ligne);
+      pages.push(lignes.join('\n'));
+    }
+    texte = pages.join('\n\n');
+    fichierCV = { nom, media: 'application/pdf', b64: b64(new Uint8Array(buf)) };
+  } else if (ext === 'docx') {
+    await chargerScript(LIBS.mammoth);
+    texte = (await window.mammoth.extractRawText({ arrayBuffer: buf })).value;
+  } else if (ext === 'txt' || f.type.startsWith('text/')) {
+    texte = new TextDecoder().decode(buf);
+  } else if (f.type.startsWith('image/')) {
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(f.type)) throw new Error('format d’image non lu : prends une photo en JPEG ou PNG');
+    fichierCV = { nom, media: f.type, b64: b64(new Uint8Array(buf)), image: true };
+  } else if (ext === 'doc') {
+    throw new Error('ancien format .doc : enregistre-le en .docx ou en PDF depuis Word');
+  } else throw new Error('format non pris en charge (PDF, .docx, .txt ou photo)');
+  texte = texte.replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return { nom, texte };
+}
+async function importerCV(e) {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const st = $('#etatCV'); st.innerHTML = '<span class="spin"></span> Lecture du CV…';
+  try {
+    const r = await lireCV(f);
+    if (r.texte.length > 80) {
+      S.profil.cv = r.texte; S.profil.cvFichier = { nom: r.nom, date: maintenant() };
+      enregistrer({ reglages: true }); rendre();
+      toast('CV importé. Appuie sur « Étudier mon CV ».', 4000);
+    } else if (fichierCV && D.claudeCle) {
+      S.profil.cvFichier = { nom: r.nom, date: maintenant() };
+      enregistrer({ reglages: true }); rendre();
+      toast('CV importé : Claude lira directement le document. Appuie sur « Étudier mon CV ».', 5000);
+    } else {
+      $('#etatCV').textContent = 'Le texte de ce fichier n’est pas lisible (CV scanné ou photo). Importe la version PDF ou Word d’origine, colle le texte, ou ajoute une clé API Claude plus bas.';
+    }
+  } catch (err) { $('#etatCV').textContent = 'Import impossible : ' + err.message; }
+}
+function promptAnalyseCV(avecFichier) {
+  const p = S.profil;
+  return `Tu es conseiller(ère) en recrutement. Étudie ${avecFichier ? 'le CV joint' : 'le CV ci-dessous'} de ${p.prenom || 'la candidate'}, qui cherche un emploi à Bordeaux et en Gironde, et propose les métiers qu'elle peut viser.
+
+Réponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni après, de cette forme :
+{
+  "resume": "2 ou 3 phrases sur son profil : expérience, points forts",
+  "metiers": [
+    { "intitule": "Assistante administrative", "adequation": "forte", "pourquoi": "1 phrase appuyée sur le CV", "motsCles": ["assistante administrative", "secrétaire"] }
+  ],
+  "competences": ["8 compétences clés au maximum"],
+  "exclure": ["mots à exclure des offres, par exemple stage, alternance"],
+  "conseilsCV": ["3 améliorations concrètes du CV"]${avecFichier ? ',\n  "texteCV": "transcription fidèle et complète du CV en texte brut"' : ''}
+}
+
+Règles :
+- De 5 à 8 métiers, du plus évident au plus ouvert, y compris des métiers voisins accessibles grâce aux compétences transférables. "adequation" vaut "forte", "bonne" ou "à explorer".
+- "motsCles" : 1 à 3 expressions courtes, telles que les recruteurs les écrivent dans les intitulés d'offres d'emploi en France.
+- N'invente rien : appuie-toi uniquement sur le CV.${p.atouts ? `\n\nCe qu'elle souhaite mettre en avant : ${p.atouts}` : ''}${avecFichier ? '' : `\n\n=== CV ===\n${p.cv}`}`;
+}
+async function etudierCV(bouton) {
+  const p = S.profil;
+  const avecFichier = !p.cv && !!fichierCV;
+  if (!p.cv && !fichierCV) return toast('Importe ou colle d’abord ton CV.');
+  const prompt = promptAnalyseCV(avecFichier);
+  if (!D.claudeCle) {
+    if (avecFichier) return toast('Ce CV scanné demande une clé API Claude (plus bas) ou le texte du CV collé à la main.', 5000);
+    if (navigator.clipboard) navigator.clipboard.writeText(prompt).catch(() => {});
+    window.open(prompt.length < 6000 ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : 'https://claude.ai/new', '_blank', 'noopener');
+    const d = $('#reponseAnalyse')?.closest('details'); if (d) d.open = true;
+    toast('Consigne copiée et Claude ouvert. Colle ensuite sa réponse dans « Réponse de Claude ».', 6000);
+    return;
+  }
+  const txt = bouton.innerHTML; bouton.disabled = true; bouton.innerHTML = '<span class="spin"></span> Claude étudie ton CV…';
+  try {
+    const contenu = avecFichier
+      ? [{ type: fichierCV.image ? 'image' : 'document', source: { type: 'base64', media_type: fichierCV.media, data: fichierCV.b64 } }, { type: 'text', text: prompt }]
+      : prompt;
+    const a = lireJSONAnalyse(await appelClaude(contenu, avecFichier ? 6000 : 3000));
+    appliquerAnalyse(a);
+  } catch (e) {
+    toast('Étude impossible : ' + e.message, 5000);
+    bouton.disabled = false; bouton.innerHTML = txt;
+  }
+}
+function lireJSONAnalyse(t) {
+  const deb = t.indexOf('{'), fin = t.lastIndexOf('}');
+  if (deb < 0 || fin < deb) throw new Error('réponse sans résultat exploitable');
+  const a = JSON.parse(t.slice(deb, fin + 1));
+  if (!Array.isArray(a.metiers) || !a.metiers.length) throw new Error('aucun métier dans la réponse');
+  return a;
+}
+function appliquerAnalyse(a) {
+  a.metiers = a.metiers.slice(0, 10).map((m) => ({ intitule: String(m.intitule || ''), adequation: String(m.adequation || ''), pourquoi: String(m.pourquoi || ''), motsCles: (m.motsCles || []).map(String).filter(Boolean), choisi: norm(m.adequation) !== 'a explorer' }));
+  if (a.texteCV && !S.profil.cv) S.profil.cv = String(a.texteCV);
+  delete a.texteCV;
+  S.profil.analyse = { ...a, date: maintenant() };
+  enregistrer({ reglages: true });
+  rendre();
+  setTimeout(() => $('#analyseCV')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  toast('Étude terminée : coche les métiers qui t’intéressent.', 4000);
+}
+function analyseHTML() {
+  const a = S.profil.analyse;
+  if (!a) return '';
+  const coul = (x) => (norm(x) === 'forte' ? 'ok' : norm(x) === 'bonne' ? 'pri' : '');
+  return `<div class="section" id="analyseCV" style="border:1px solid var(--line)">
+    <h3>Ce que Claude retient de ton CV <span class="sous" style="font-weight:500">${fmtDate(a.date, { day: 'numeric', month: 'long' })}</span></h3>
+    <p style="margin:4px 0 12px">${esc(a.resume)}</p>
+    <h3 style="font-size:15px">Métiers à viser</h3>
+    <p class="hint" style="margin:0 0 6px">Coche ceux qui t'intéressent, puis valide en bas.</p>
+    ${a.metiers.map((m, i) => `<label class="metier"><input type="checkbox" data-metier="${i}" ${m.choisi ? 'checked' : ''}><span><b>${esc(m.intitule)}</b> ${m.adequation ? `<span class="tag ${coul(m.adequation)}">${esc(m.adequation)}</span>` : ''}<span class="sous" style="display:block;font-weight:400">${esc(m.pourquoi)}</span><span class="tags">${m.motsCles.map((k) => `<span class="tag">${esc(k)}</span>`).join('')}</span></span></label>`).join('')}
+    ${a.competences?.length ? `<h3 style="font-size:15px;margin-top:12px">Compétences repérées</h3><div class="tags">${a.competences.map((k) => `<span class="tag pri">${esc(k)}</span>`).join('')}</div>` : ''}
+    ${a.conseilsCV?.length ? `<h3 style="font-size:15px;margin-top:12px">Pour améliorer le CV</h3><ul style="margin:4px 0;padding-left:20px">${a.conseilsCV.map((k) => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}
+    <div class="actions" style="margin-top:12px"><button class="btn pri" data-act="utiliserMetiers">✅ Chercher des offres pour ces métiers</button></div>
+  </div>`;
+}
+function depotGitHub() {
+  const h = location.hostname;
+  const proprio = h.endsWith('.github.io') ? h.split('.')[0] : 'sebastiendiagamter-ship-it';
+  const depot = (h.endsWith('.github.io') && location.pathname.split('/').filter(Boolean)[0]) || 'recherche-emploi';
+  return `${proprio}/${depot}`;
+}
+async function majConfigDepot(mots) {
+  const r = depotGitHub();
+  let f;
+  try { f = await gh(`/repos/${r}/contents/config.json`); } catch (e) { throw new Error(/40[34]/.test(e.message) ? 'le jeton GitHub n’a pas accès au dépôt (droit « public_repo »)' : e.message); }
+  const cfg = JSON.parse(new TextDecoder().decode(deb64(f.content.replace(/\s/g, ''))));
+  cfg.motsCles = mots;
+  const txt = JSON.stringify(cfg, null, 2) + '\n';
+  try {
+    await gh(`/repos/${r}/contents/config.json`, { method: 'PUT', body: JSON.stringify({ message: 'Métiers recherchés mis à jour depuis l’appli (étude du CV)', content: b64(new TextEncoder().encode(txt)), sha: f.sha }) });
+  } catch (e) { throw new Error(/40[34]/.test(e.message) ? 'le jeton GitHub n’a pas le droit d’écrire dans le dépôt (« public_repo »)' : e.message); }
+  try { await gh(`/repos/${r}/actions/workflows/offres.yml/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main' }) }); return true; } catch { return false; }
+}
+async function utiliserMetiers(bouton) {
+  const a = S.profil.analyse; if (!a) return;
+  const choisis = a.metiers.filter((m) => m.choisi);
+  if (!choisis.length) return toast('Coche au moins un métier.');
+  const mots = [...new Set(choisis.flatMap((m) => m.motsCles).map((s) => s.trim().toLowerCase()).filter(Boolean))];
+  S.profil.motsCles = mots.join(', ');
+  if (a.exclure?.length) {
+    const actuels = S.profil.exclure.split(',').map((s) => s.trim()).filter(Boolean);
+    S.profil.exclure = [...new Set([...actuels, ...a.exclure.map((s) => String(s).trim().toLowerCase())])].join(', ');
+  }
+  enregistrer({ reglages: true });
+  let msg = `Recherche réglée sur ${choisis.length} métier${choisis.length > 1 ? 's' : ''} : les offres sont maintenant classées selon ton profil.`;
+  if (D.ghJeton) {
+    const txt = bouton.innerHTML; bouton.disabled = true; bouton.innerHTML = '<span class="spin"></span> Mise à jour de la recherche…';
+    try {
+      const lance = await majConfigDepot(mots);
+      msg += lance ? ' Récupération des offres de ces métiers lancée : résultats dans quelques minutes.' : ' Les offres de ces métiers arriveront dès demain matin.';
+    } catch (e) { msg += ' (Récupération quotidienne non modifiée : ' + e.message + '.)'; }
+    bouton.disabled = false; bouton.innerHTML = txt;
+  } else {
+    msg += ' Pour que la récupération du matin cible aussi ces métiers, ajoute un jeton GitHub (Synchronisation).';
+  }
+  rendre();
+  toast(msg, 8000);
+}
+
 function imprimerLettre(c) {
   const w = window.open('', '_blank');
   if (!w) return toast('Autorise les fenêtres pour imprimer.');
@@ -755,6 +950,26 @@ function vueReglages() {
   <div class="reglages">
     <div class="entete"><div><h1>Réglages</h1></div></div>
 
+    <div class="carte" id="carteCV"><h2>Mon CV</h2>
+      <p class="hint" style="margin-top:0">Importe ton CV : Claude l'étudie, propose les métiers qui te correspondent et l'appli classe les offres selon ton profil. Le CV sert aussi aux lettres et à la préparation des entretiens. Il reste sur cet appareil (et dans la synchronisation chiffrée si elle est activée).</p>
+      <div class="actions" style="align-items:center">
+        <button class="btn pri" data-act="choisirCV">📄 Importer mon CV</button>
+        <input type="file" id="fichierCV" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/*" hidden>
+        <span class="sous" id="etatCV">${p.cvFichier ? `Importé : ${esc(p.cvFichier.nom)} (${fmtDate(p.cvFichier.date, { day: 'numeric', month: 'long' })})` : 'PDF, Word (.docx), texte ou photo'}</span>
+      </div>
+      <details ${p.cv ? '' : 'open'} style="margin-top:10px"><summary class="sous" style="cursor:pointer">Texte du CV ${p.cv ? '(vérifier ou corriger)' : '(ou le coller ici)'}</summary>
+        <textarea data-p="cv" rows="10" style="margin-top:6px" placeholder="Expériences, formations, compétences…">${esc(p.cv)}</textarea>
+      </details>
+      <label>Ce que je veux mettre en avant</label><textarea data-p="atouts" rows="3" placeholder="ex. 10 ans en relation client, à l'aise avec les logiciels de gestion, disponible immédiatement…">${esc(p.atouts)}</textarea>
+      <div class="actions"><button class="btn pri" data-act="etudierCV">🔍 ${p.analyse ? 'Étudier à nouveau mon CV' : 'Étudier mon CV et me proposer des métiers'}</button></div>
+      ${!D.claudeCle ? `<details style="margin-top:10px"><summary class="sous" style="cursor:pointer">Réponse de Claude (sans clé API)</summary>
+        <p class="hint">Le bouton ci-dessus copie la consigne et ouvre Claude. Colle ensuite sa réponse complète ici.</p>
+        <textarea id="reponseAnalyse" rows="5" placeholder="Coller la réponse de Claude…"></textarea>
+        <div class="actions"><button class="btn" data-act="lireAnalyse">Lire la réponse</button></div>
+      </details>` : ''}
+      ${analyseHTML()}
+    </div>
+
     <div class="carte"><h2>Ma recherche</h2>
       <label>Prénom</label><input data-p="prenom" value="${esc(p.prenom)}">
       <label>Métiers et mots-clés recherchés</label><input data-p="motsCles" value="${esc(p.motsCles)}" placeholder="ex. assistante administrative, accueil, secrétariat">
@@ -777,12 +992,6 @@ function vueReglages() {
       <div class="cases" style="margin-top:8px"><label><input type="checkbox" id="sansLieu" ${S.zone.sansLieu ? 'checked' : ''}> Afficher aussi les offres sans lieu précis</label></div>
     </div>
 
-    <div class="carte"><h2>Mon CV et mes atouts</h2>
-      <p class="hint" style="margin-top:0">Utilisés uniquement pour rédiger les lettres et préparer les entretiens. Ils restent sur cet appareil (et dans la synchronisation chiffrée si elle est activée).</p>
-      <label>CV (copier-coller le texte)</label><textarea data-p="cv" rows="10" placeholder="Expériences, formations, compétences…">${esc(p.cv)}</textarea>
-      <label>Ce que je veux mettre en avant</label><textarea data-p="atouts" rows="3" placeholder="ex. 10 ans en relation client, à l'aise avec les logiciels de gestion, disponible immédiatement…">${esc(p.atouts)}</textarea>
-    </div>
-
     <div class="carte"><h2>Rythme</h2>
       <div class="grille2">
         <div><label>Objectif de candidatures par semaine</label><input type="number" min="1" max="50" id="objectif" value="${S.objectif}"></div>
@@ -791,8 +1000,8 @@ function vueReglages() {
     </div>
 
     <div class="carte"><h2>Synchronisation iPhone ↔ PC</h2>
-      <p class="hint" style="margin-top:0">Pour retrouver les mêmes candidatures sur l'iPhone et le PC. Les données sont chiffrées avec la phrase secrète avant d'être envoyées dans un Gist GitHub secret : sans la phrase, personne ne peut les lire. Saisir le même jeton et la même phrase sur chaque appareil.</p>
-      <label>Jeton GitHub (droit « gist » uniquement)</label><input type="password" id="ghJeton" value="${esc(D.ghJeton)}" autocomplete="off" placeholder="ghp_…">
+      <p class="hint" style="margin-top:0">Pour retrouver les mêmes candidatures sur l'iPhone et le PC. Les données sont chiffrées avec la phrase secrète avant d'être envoyées dans un Gist GitHub secret : sans la phrase, personne ne peut les lire. Saisir le même jeton et la même phrase sur chaque appareil. Ce jeton permet aussi à l'appli de régler la récupération du matin sur les métiers choisis après l'étude du CV.</p>
+      <label>Jeton GitHub (droits « gist » et « public_repo »)</label><input type="password" id="ghJeton" value="${esc(D.ghJeton)}" autocomplete="off" placeholder="ghp_…">
       <label>Phrase secrète</label><input type="password" id="phrase" value="${esc(D.phrase)}" autocomplete="new-password" placeholder="Une phrase que vous n'oubliez pas">
       <div class="actions"><button class="btn pri" data-act="sync">Synchroniser maintenant</button><span class="sync" id="etatSync"></span></div>
     </div>
@@ -815,6 +1024,8 @@ function vueReglages() {
   $('#sansLieu').addEventListener('change', (e) => { S.zone.sansLieu = e.target.checked; enregistrer({ reglages: true }); majNbZone(); });
   for (const k of ['ghJeton', 'phrase', 'claudeCle', 'claudeModele']) $('#' + k).addEventListener('change', (e) => { D[k] = e.target.value.trim(); if (k === 'ghJeton' || k === 'phrase') D.gistId = ''; enregistrerAppareil(); });
   $('#fichierImport').addEventListener('change', importer);
+  $('#fichierCV').addEventListener('change', importerCV);
+  document.querySelectorAll('[data-metier]').forEach((el) => el.addEventListener('change', () => { S.profil.analyse.metiers[+el.dataset.metier].choisi = el.checked; enregistrer({ reglages: true }); }));
   afficherEtatSync();
   dessinerCarteZone();
 }
@@ -839,13 +1050,13 @@ function dessinerCarteZone() {
     cercle.setLatLng(ll); point.setLatLng(ll);
     enregistrer({ reglages: true }); majPoints(); majNbZone();
   };
-  carteZone.fitBounds(cercle.getBounds(), { padding: [8, 8] });
+  carteZone.fitBounds(cercle.getBounds(), { padding: [8, 8], animate: false });
   point.on('dragend', () => deplacer(point.getLatLng(), 'Point choisi sur la carte'));
   carteZone.on('click', (e) => deplacer(e.latlng, 'Point choisi sur la carte'));
   $('#rayon').addEventListener('input', (e) => {
     S.zone.rayon = +e.target.value; $('#rayonVal').textContent = S.zone.rayon + ' km';
     cercle.setRadius(S.zone.rayon * 1000); majPoints(); majNbZone();
-    clearTimeout(window._rT); window._rT = setTimeout(() => { enregistrer({ reglages: true }); carteZone.fitBounds(cercle.getBounds(), { padding: [8, 8] }); }, 400);
+    clearTimeout(window._rT); window._rT = setTimeout(() => { enregistrer({ reglages: true }); if (carteZone) carteZone.fitBounds(cercle.getBounds(), { padding: [8, 8], animate: false }); }, 400);
   });
   carteZone._deplacer = deplacer;
   carteZone._cercle = cercle;
@@ -906,6 +1117,7 @@ async function gh(chemin, opts = {}) {
   const r = await fetch('https://api.github.com' + chemin, { ...opts, headers: { Authorization: 'Bearer ' + D.ghJeton, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
   if (r.status === 401) throw new Error('jeton GitHub refusé');
   if (!r.ok) throw new Error('GitHub ' + r.status);
+  if (r.status === 204) return null;
   return r.json();
 }
 async function trouverGist() {
@@ -1017,6 +1229,10 @@ document.addEventListener('click', (e) => {
     case 'position': maPosition(); break;
     case 'sync': synchroniser(true); break;
     case 'exporter': exporter(); break;
+    case 'choisirCV': $('#fichierCV').click(); break;
+    case 'etudierCV': etudierCV(el); break;
+    case 'lireAnalyse': try { appliquerAnalyse(lireJSONAnalyse($('#reponseAnalyse').value)); } catch (err) { toast('Réponse illisible : copie toute la réponse de Claude (' + err.message + ').', 5000); } break;
+    case 'utiliserMetiers': utiliserMetiers(el); break;
     case 'importer': $('#fichierImport').click(); break;
   }
 });
