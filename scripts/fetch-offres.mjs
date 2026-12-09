@@ -424,16 +424,14 @@ async function alertesEmail() {
       if (!site) {
         // E-mail transféré à la main : on reconnaît le site d'après les liens du message
         mail = await simpleParser(msg.source);
-        const liens = [...String(mail.html || '').matchAll(/href="https?:\/\/([^/"]+)/gi)].map((m) => m[1].toLowerCase()).join(' ');
-        site = SITES_ALERTES.find(([cle]) => liens.includes(cle));
-        if (!site) { inconnus.add(exp.split('@')[1] || exp); continue; }
-      }
-      mail = mail || (await simpleParser(msg.source));
-      const html = mail.html || '';
-      const avant = out.length;
-      const lignesTexte = (mail.text || sansHtml(html)).split(/\n+/).map((x) => x.trim()).filter(Boolean);
-      const vus = new Set();
-      for (const m of html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+        const hotes = [...String(mail.html || '').matchAll(/href=["']?https?:\/\/([^/"'?>\s]+)/gi), ...String(mail.text || '').matchAll(/https?:\/\/([^/\s"'>?]+)/gi)].map((m) => m[1].toLowerCase());
+        const corps = `${hotes.join(' ')} ${mail.subject || ''} ${(mail.text || '').slice(0, 3000)}`.toLowerCase();
+        site = SITES_ALERTES.find(([cle]) => corps.includes(cle));
+        if (!site) {
+          inconnus.add(exp.split('@')[1] || exp);
+          const freq = {}; for (const h of hotes) freq[h] = (freq[h] || 0) + 1;
+          const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([h, n]) => `${h}×${n}`).join(', ');
+          d.push(`e-mail non reconnu"([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
         const lien = m[1].replace(/&amp;/g, '&');
         const libelle = sansHtml(m[2]).replace(/\s+/g, ' ').trim();
         if (libelle.length < 6 || libelle.length > 140 || LIBELLES_A_IGNORER.test(libelle) || !/^https?:/.test(lien)) continue;

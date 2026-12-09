@@ -13,4 +13,5 @@ Web app statique sur GitHub Pages, utilisée sur iPhone et PC. Tout est en fran�
 - Jooble (secret `JOOBLE_CLE`) : le robot teste d'abord `fr.jooble.org` puis `jooble.org` et plusieurs lieux. Une clé demandée sur jooble.org est rattachée au site américain (0 résultat en France) : il faut une clé demandée sur fr.jooble.org/api/about.
 - `data/offres.json` contient `etat` : rapport par source (nombre d'offres, erreur, détail Jooble), plus fiable que le journal GitHub.
 - Réglages → carte « Sources des annonces » (`carteSourcesHTML`) : dernier passage, rapport `etat`, bouton « Lancer une recherche maintenant » (`lancerRecherche` : workflow_dispatch avec le jeton GitHub, puis relit `data/offres.json` toutes les 20 s jusqu'à ce que `genere` change).
+- Nouvelles annonces (`majNouveautes`) : par appareil, `D.idsConnus` / `D.passeVue` / `D.idsNouveaux` ; puce « 🆕 Nouvelles » (non triées), ouverte par défaut quand il y en a, étiquette sur la carte.
 - Ne jamais mettre de données personnelles (CV, candidatures) dans le dépôt.
