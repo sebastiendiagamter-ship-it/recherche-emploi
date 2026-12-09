@@ -390,7 +390,7 @@ function scorer(o) {
   if ((Date.now() - new Date(o.dateCreation)) / 864e5 < 3) s += 5;
   return Math.max(0, Math.min(100, Math.round(s)));
 }
-const dansZone = (o) => (o.dist == null ? S.zone.sansLieu : o.dist <= S.zone.rayon);
+const dansZone = (o) => (o.dist == null ? (o.zoneLarge || S.zone.sansLieu) : o.dist <= S.zone.rayon);
 const etatOffre = (id) => S.offres[id]?.etat || '';
 const candidaturesActives = () => S.candidatures.filter((c) => !c.supprime);
 const candPourOffre = (id) => candidaturesActives().find((c) => c.offreId === id);
@@ -476,13 +476,12 @@ function vueOffres() {
   cpt.entreprises = entsVisibles.length;
   const contratsDispo = [...new Set(zone.map((o) => o.typeContrat).filter(Boolean))];
   const auto = OFFRES.length > 0;
-  const majTxt = auto && META?.genere ? `Mises à jour ${ilya(META.genere)} (${fmtDateHeure(META.genere)})` : 'Offres repérées sur Indeed et les autres sites';
+  const majTxt = auto && META?.genere ? `Annonces récupérées automatiquement ${ilya(META.genere)} (${fmtDateHeure(META.genere)})` : 'Les annonces arrivent chaque matin';
   $('#vue').innerHTML = `
     <div class="entete">
       <div><h1>Offres</h1><div class="sous">${esc(majTxt)} · cercle de <b>${S.zone.rayon} km</b> autour de ${esc(S.zone.adresse || 'chez vous')}${horsZone ? ` · ${horsZone} hors zone` : ''}</div></div>
       <button class="btn pri" data-act="ajouter">＋ Ajouter une offre</button>
     </div>
-    ${carteRechercheHTML()}
     ${ERREUR_OFFRES ? `<div class="bandeau warn">${esc(ERREUR_OFFRES)}</div>` : ''}
     ${META?.exemple ? `<div class="bandeau info">Ce sont des <b>offres d'exemple</b> pour essayer l'appli. Les vraies offres arriveront dès la première récupération automatique.</div>` : META?.demo ? `<div class="bandeau info">Métiers pas encore choisis : ce sont les offres des deux derniers jours autour de Bordeaux. <a href="#reglages">Importe et fais étudier ton CV</a> pour recevoir des offres ciblées.</div>` : ''}
     ${!S.profil.motsCles ? `<div class="bandeau info">📄 <a href="#reglages">Importe ton CV dans Réglages</a> : Claude l'étudie, te propose des métiers et les offres sont ensuite classées selon ton profil.</div>` : ''}
@@ -495,7 +494,7 @@ function vueOffres() {
       <select id="contrat"><option value="">Tous contrats</option>${contratsDispo.map((c) => `<option value="${esc(c)}">${esc(CONTRATS[c] || c)}</option>`).join('')}</select>
       <button class="btn" data-act="mode">${filtres.mode === 'liste' ? '🗺 Carte' : '☰ Liste'}</button>
     </div>
-    ${filtres.liste === 'entreprises' ? listeEntreprisesHTML(entsVisibles) : filtres.mode === 'carte' ? '<div id="carteOffres"></div>' : `<div class="liste">${l.length ? l.map(carteOffreHTML).join('') : `<div class="vide">${!cpt.toutes ? 'Aucune offre enregistrée pour l’instant.<br>Cherche avec les boutons Indeed ci-dessus, puis ajoute les offres qui te plaisent avec « ＋ Ajouter une offre ».' : filtres.liste === 'atrier' ? 'Tout est trié 👍' : 'Aucune offre ici pour le moment.'}</div>`}</div>`}
+    ${filtres.liste === 'entreprises' ? listeEntreprisesHTML(entsVisibles) : filtres.mode === 'carte' ? '<div id="carteOffres"></div>' : `<div class="liste">${l.length ? l.map(carteOffreHTML).join('') : `<div class="vide">${!cpt.toutes ? 'Aucune annonce pour l’instant dans ton cercle.<br>Les nouvelles annonces arrivent chaque matin.' : filtres.liste === 'atrier' ? 'Tout est trié 👍<br>Les nouvelles annonces arrivent chaque matin.' : 'Aucune offre ici pour le moment.'}</div>`}</div>`}
   `;
   $('#tri').value = filtres.tri; $('#contrat').value = filtres.contrat;
   const fav = $('#favori');
@@ -549,7 +548,7 @@ function carteOffreHTML(o) {
   return `<article class="offre ${e === 'ecartee' ? 'ecartee' : ''}" data-act="ouvrir" data-id="${esc(o.id)}">
     <div class="o-top"><h3>${!vue ? '<span title="Nouvelle" style="color:var(--pri)">● </span>' : ''}${esc(o.intitule)}</h3><span class="score ${classeScore(o.score)}" title="Pertinence">${o.score}</span></div>
     <div class="o-meta">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${o.dist != null ? ` · ${Math.round(o.dist)} km` : ''}</div>
-    <div class="tags">${o.typeContrat ? `<span class="tag pri">${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}<span class="tag">${esc(ilya(o.dateCreation))}</span>${o.manuel || o.source === 'Ajout manuel' ? `<span class="tag">${esc(o.source === 'Ajout manuel' ? 'Ajout manuel' : o.source)}</span>` : ''}${c ? `<span class="tag ok">Candidature : ${esc(STATUTS[c.statut])}</span>` : ''}</div>
+    <div class="tags">${o.typeContrat ? `<span class="tag pri">${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}<span class="tag">${esc(ilya(o.dateCreation))}</span>${o.zoneLarge ? '<span class="tag">Gironde, ville non précisée</span>' : ''}${o.manuel || o.source === 'Ajout manuel' ? `<span class="tag">${esc(o.source === 'Ajout manuel' ? 'Ajout manuel' : o.source)}</span>` : ''}${c ? `<span class="tag ok">Candidature : ${esc(STATUTS[c.statut])}</span>` : ''}</div>
     <div class="o-actions">
       <button class="btn mini ${e === 'gardee' ? 'garde' : ''}" data-act="garder" data-id="${esc(o.id)}">${e === 'gardee' ? '★ Gardée' : '☆ Garder'}</button>
       <button class="btn mini" data-act="ecarter" data-id="${esc(o.id)}">${e === 'ecartee' ? 'Remettre' : 'Écarter'}</button>
@@ -586,7 +585,7 @@ function ouvrirOffre(id) {
     <div class="f-entete"><div><h2>${esc(o.intitule)}</h2><div class="sous">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${dist != null ? ` · ${dist} km` : ''}</div></div><button class="fermer" data-act="fermer" aria-label="Fermer">×</button></div>
     <div class="tags">${o.typeContratLibelle || o.typeContrat ? `<span class="tag pri">${esc(o.typeContratLibelle || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}${o.salaire ? `<span class="tag">💶 ${esc(o.salaire)}</span>` : ''}${o.experience ? `<span class="tag">${esc(o.experience)}</span>` : ''}<span class="tag">Publiée ${esc(ilya(o.dateCreation))}</span><span class="tag">${esc(o.source || '')}</span></div>
     <div class="actions" style="margin:14px 0">
-      ${o.url ? `<a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">Voir l'offre d'origine ↗</a>` : ''}
+      ${o.url ? `<a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">${o.source === 'EURES' ? 'Voir l’annonce et postuler ↗' : 'Voir l’offre d’origine ↗'}</a>` : ''}
       ${c ? `<button class="btn pri" data-act="ouvrirCand" data-id="${esc(c.id)}">Ma candidature (${esc(STATUTS[c.statut])})</button>` : `<button class="btn pri" data-act="postuler" data-id="${esc(id)}">✍️ Je postule : préparer ma candidature</button>`}
       <button class="btn ${e === 'gardee' ? 'garde' : ''}" data-act="garder" data-id="${esc(id)}" data-reouvrir="1">${e === 'gardee' ? '★ Gardée' : '☆ Garder'}</button>
       <button class="btn" data-act="ecarter" data-id="${esc(id)}" data-fermer="1">${e === 'ecartee' ? 'Remettre' : 'Écarter'}</button>
@@ -1428,6 +1427,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 (async () => {
   await Promise.all([chargerOffres(), chargerEntreprises()]);
   if (!OFFRES.length) filtres.liste = ENTREPRISES.length && !toutesOffres().length ? 'entreprises' : 'toutes';
+  else filtres.liste = 'atrier';
   if (!S.zone.commune && (S.zone.lat !== CENTRE_DEFAUT.lat || S.zone.lng !== CENTRE_DEFAUT.lng)) majCommune(S.zone);
   router();
   afficherEtatSync();

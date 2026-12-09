@@ -1,7 +1,10 @@
 // Récupère les offres d'emploi selon config.json et écrit data/offres.json (lu par l'appli).
 // Lancé chaque matin par GitHub Actions. Node 20+ (fetch natif), aucune dépendance.
 //
-// Sources (chacune utilisée si ses secrets GitHub sont présents) :
+// Sources :
+//   - EURES (portail officiel de l'Union européenne, sans clé) : offres publiées en France par
+//     France Travail et ses partenaires, filtrées sur la Gironde -> source principale
+// Sources facultatives (utilisées si leurs secrets GitHub sont présents) :
 //   - Adzuna (source principale)  : ADZUNA_APP_ID, ADZUNA_APP_KEY  -> developer.adzuna.com
 //   - France Travail (facultatif) : FT_CLIENT_ID, FT_CLIENT_SECRET -> francetravail.io
 //   - La Bonne Boîte (mêmes identifiants France Travail) : entreprises à fort potentiel
@@ -81,6 +84,118 @@ function depuisAdzuna(o) {
     dateCreation: o.created,
     dateActualisation: o.created,
     url: o.redirect_url,
+  };
+}
+
+/* ================= EURES (portail européen de l'emploi) ================= */
+const MOTS_VIDES = new Set(['de', 'des', 'du', 'la', 'le', 'les', 'en', 'et', 'a', 'au', 'aux', 'un', 'une', 'pour', 'dans', 'sur', 'l', 'd', 'h', 'f']);
+const motsSignificatifs = (expr) => norm(expr).split(' ').filter((m) => m.length > 2 && !MOTS_VIDES.has(m));
+async function eures() {
+  if (!motsCles.length) { console.log('EURES : aucun métier dans config.json, source ignorée.'); return []; }
+  const eu = { region: 'fri1', departementsNuts: ['FRI12'], pages: 3, ...(config.eures || {}) };
+  const limite = Date.now() - joursMax * 864e5;
+  const enTete = { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'recherche-emploi-perso (usage personnel, 1 passage par jour)' };
+  const gardees = new Map();
+  for (const expr of motsCles) {
+    const mots = motsSignificatifs(expr);
+    if (!mots.length) continue;
+    for (let page = 1; page <= eu.pages; page++) {
+      const corps = {
+        resultsPerPage: 50, page, sortSearch: 'MOST_RECENT', keywords: mots.map((k) => ({ keyword: k, specificSearchCode: 'EVERYWHERE' })),
+        publicationPeriod: null, occupationUris: [], skillUris: [], requiredExperienceCodes: [], positionScheduleCodes: [], sectorCodes: [],
+        educationAndQualificationLevelCodes: [], positionOfferingCodes: [], locationCodes: [eu.region], euresFlagCodes: [], otherBenefitsCodes: [],
+        requiredLanguages: [], minNumberPost: null, sessionId: 'recherche-emploi-' + Date.now(),
+      };
+      const r = await fetch('https://europa.eu/eures/api/jv-searchengine/public/jv-search/search', { method: 'POST', headers: enTete, body: JSON.stringify(corps) });
+      if (!r.ok) throw new Error(`EURES ${r.status} : ${(await r.text()).slice(0, 200)}`);
+      const j = await r.json();
+      const lot = j.jvs || [];
+      let recentes = 0;
+      for (const x of lot) {
+        if ((x.creationDate || 0) < limite) continue;
+        recentes++;
+        const nuts = (x.locationMap?.FR || []).map((c) => c.toUpperCase());
+        if (!nuts.some((c) => eu.departementsNuts.includes(c))) continue;
+        const texte = norm(`${x.title} ${x.description}`);
+        if (!mots.every((m) => texte.includes(m))) continue;
+        if (!gardees.has(x.id)) gardees.set(x.id, { brut: x, expr });
+      }
+      console.log(`EURES « ${expr} » page ${page} : ${lot.length} offres (${j.numberRecords} au total), ${gardees.size} retenues en Gironde`);
+      if (lot.length < 50 || recentes === 0) break;
+      await sleep(800);
+    }
+    await sleep(800);
+  }
+  const out = [];
+  for (const { brut } of gardees.values()) {
+    let detail = null;
+    try {
+      const r = await fetch(`https://europa.eu/eures/api/jv-searchengine/public/jv/id/${encodeURIComponent(brut.id)}?lang=fr`, { headers: enTete });
+      if (r.ok) detail = await r.json();
+    } catch { /* détail facultatif */ }
+    await sleep(400);
+    out.push(await depuisEures(brut, detail));
+  }
+  return out;
+}
+const cacheVilles = new Map();
+async function geocoderVille(nom, cp) {
+  const cle = `${nom}|${cp || ''}`;
+  if (cacheVilles.has(cle)) return cacheVilles.get(cle);
+  let res = null;
+  try {
+    const qs = new URLSearchParams({ fields: 'nom,centre,codesPostaux,codeDepartement', limit: '1', boost: 'population' });
+    if (cp) qs.set('codePostal', cp); else qs.set('nom', nom);
+    if (!cp) qs.set('codeDepartement', '33');
+    const l = await (await fetch(`https://geo.api.gouv.fr/communes?${qs}`)).json();
+    const ok = l[0]?.centre && (cp || norm(l[0].nom) === norm(nom));
+    if (ok) res = { nom: l[0].nom, lat: l[0].centre.coordinates[1], lng: l[0].centre.coordinates[0] };
+  } catch { /* sans coordonnées */ }
+  cacheVilles.set(cle, res);
+  return res;
+}
+async function depuisEures(x, d) {
+  const p = d ? (d.jvProfiles?.[d.preferredLanguage] || Object.values(d.jvProfiles || {})[0]) : null;
+  const titre = sansHtml(p?.title || x.title);
+  const description = sansHtml(p?.description || x.description);
+  const lieuDetail = p?.locations?.[0] || {};
+  // Ville : celle de l'offre, sinon celle écrite dans l'intitulé (« … - Bordeaux (H/F) »)
+  let ville = null;
+  if (lieuDetail.cityName || lieuDetail.postalCode) ville = await geocoderVille(lieuDetail.cityName || '', lieuDetail.postalCode || '');
+  if (!ville) {
+    const m = titre.match(/[-–]\s*([A-ZÉÈÀÂÎa-zéèàâêîôûç' -]{3,40}?)\s*(\(|$)/);
+    if (m && !/h\/?f|f\/?h/i.test(m[1])) ville = await geocoderVille(m[1].trim());
+  }
+  const instructions = JSON.stringify(p?.applicationInstructions || '');
+  const lienCandidature = (instructions.match(/https?:\/\/[^"\\\s<]+/) || [''])[0].replace('candidat.pole-emploi.fr', 'candidat.francetravail.fr');
+  const t = norm(`${titre} ${description}`);
+  const contrat = /\bcdi\b/.test(t) ? 'CDI' : /\bcdd\b/.test(t) ? 'CDD' : /interim/.test(t) ? 'MIS' : { directhire: 'CDI', temporary: 'CDD', contract: 'CDD', seasonal: 'SAI' }[p?.positionOfferingCode || x.positionOfferingCode] || '';
+  const horaires = [...(p?.positionScheduleCodes || x.positionScheduleCodes || [])];
+  const temps = horaires.includes('fulltime') ? 'Temps plein' : horaires.includes('parttime') ? 'Temps partiel' : /temps partiel/.test(t) ? 'Temps partiel' : /temps plein/.test(t) ? 'Temps plein' : '';
+  const salaire = (description.match(/(salaire[^.\n]{0,25})?[0-9][0-9\s .,]*\s?(k€|€)[^.\n]{0,40}(brut|an|annuel|mois|mensuel)/i) || [''])[0].trim();
+  const entreprise = sansHtml(p?.employer?.name || x.employer?.name || '');
+  return {
+    id: 'EU' + x.id,
+    source: 'EURES',
+    intitule: titre,
+    description,
+    entreprise: /non renseign/i.test(entreprise) ? '' : entreprise,
+    entrepriseDescription: sansHtml(p?.employer?.description || ''),
+    entrepriseUrl: p?.employer?.website || '',
+    lieu: ville?.nom || 'Gironde',
+    codePostal: lieuDetail.postalCode || '',
+    lat: ville?.lat || null,
+    lng: ville?.lng || null,
+    zoneLarge: !ville, // ville non précisée : offre en Gironde
+    typeContrat: contrat,
+    typeContratLibelle: contrat,
+    dureeTravail: temps,
+    salaire: salaire.length < 90 ? salaire : '',
+    experience: p?.requiredYearsOfExperience ? `${p.requiredYearsOfExperience} an(s) d'expérience` : '',
+    metier: '',
+    dateCreation: new Date(x.creationDate).toISOString(),
+    dateActualisation: new Date(x.lastModificationDate || x.creationDate).toISOString(),
+    url: lienCandidature || `https://europa.eu/eures/portal/jv-se/jv-details/${encodeURIComponent(x.id)}?lang=fr`,
   };
 }
 
@@ -218,7 +333,7 @@ try { await laBonneBoite(); } catch (e) { console.warn('La Bonne Boîte ignorée
 /* ================= ASSEMBLAGE ================= */
 const offres = [];
 const sources = [];
-for (const [nom, fn] of [['France Travail', franceTravail], ['Adzuna', adzuna]]) {
+for (const [nom, fn] of [['EURES', eures], ['France Travail', franceTravail], ['Adzuna', adzuna]]) {
   try {
     const l = await fn();
     if (l.length) { offres.push(...l); sources.push(nom); }

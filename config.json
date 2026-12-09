@@ -1,6 +1,12 @@
 {
-  "_aide": "Réglages de la récupération quotidienne des offres. motsCles : expressions recherchées (remplies automatiquement par l'appli après l'étude du CV). adzuna.ou / adzuna.rayonKm : zone couverte par Adzuna (l'appli filtre ensuite avec son propre cercle). departements, codesROME, typesContrat : utilisés seulement par France Travail, si l'accès à son API est accordé. zone : centre et rayon (km) de la recherche La Bonne Boîte (entreprises qui recrutent). Tant que motsCles est vide : offres des deux derniers jours autour de Bordeaux (mode démonstration).",
-  "motsCles": [],
+  "_aide": "Récupération quotidienne. motsCles : métiers recherchés (chaque mot important doit figurer dans l'offre ; remplis par l'appli après l'étude du CV si un jeton GitHub est réglé). eures : zone EURES (fri1 = Aquitaine) puis départements gardés (FRI12 = Gironde). zone : centre et rayon (km) pour La Bonne Boîte. publieeDepuis : âge maximum des offres en jours. adzuna / departements / codesROME / typesContrat : sources facultatives.",
+  "motsCles": [
+    "recouvrement",
+    "protection sociale",
+    "pilotage performance",
+    "administration ventes",
+    "assistante direction"
+  ],
   "codesROME": [],
   "departements": [
     "33"
@@ -16,5 +22,12 @@
     "lat": 44.7286,
     "lng": -0.6003,
     "rayonKm": 30
+  },
+  "eures": {
+    "region": "fri1",
+    "departementsNuts": [
+      "FRI12"
+    ],
+    "pages": 3
   }
 }
