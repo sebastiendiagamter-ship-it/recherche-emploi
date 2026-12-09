@@ -395,7 +395,7 @@ async function jooble() {
 const SITES_ALERTES = [
   ['lasecurecrute', 'La Sécu recrute'], ['apec.fr', 'APEC'], ['indeed', 'Indeed'], ['linkedin', 'LinkedIn'],
   ['welcometothejungle', 'Welcome to the Jungle'], ['hellowork', 'Hellowork'], ['francetravail', 'France Travail'],
-  ['jobteaser', 'JobTeaser'], ['monster', 'Monster'], ['meteojob', 'Meteojob'], ['cadremploi', 'Cadremploi'],
+  ['emploi-territorial', 'Emploi territorial'], ['jobteaser', 'JobTeaser'], ['monster', 'Monster'], ['meteojob', 'Meteojob'], ['cadremploi', 'Cadremploi'],
 ];
 const LIBELLES_A_IGNORER = /^(voir|postuler|consulter|d[ée]couvrir|se d[ée]sabonner|d[ée]sabonnement|g[ée]rer|modifier|param[eè]tres|afficher|plus d|toutes les|mon compte|connexion|t[ée]l[ée]charger|confidentialit|aide|contact|cliquez|ici$|en savoir|apply|view|see all|unsubscribe|manage)/i;
 async function alertesEmail() {
@@ -431,7 +431,17 @@ async function alertesEmail() {
           inconnus.add(exp.split('@')[1] || exp);
           const freq = {}; for (const h of hotes) freq[h] = (freq[h] || 0) + 1;
           const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([h, n]) => `${h}×${n}`).join(', ');
-          d.push(`e-mail non reconnu"([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+          // Jamais le sujet ni le contenu : data/offres.json est public. Seulement les sites des liens.
+          d.push(`e-mail non reconnu (liens vers : ${top || 'aucun'})`);
+          continue;
+        }
+      }
+      mail = mail || (await simpleParser(msg.source));
+      const html = mail.html || '';
+      const avant = out.length;
+      const lignesTexte = (mail.text || sansHtml(html)).split(/\n+/).map((x) => x.trim()).filter(Boolean);
+      const vus = new Set();
+      for (const m of html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
         const lien = m[1].replace(/&amp;/g, '&');
         const libelle = sansHtml(m[2]).replace(/\s+/g, ' ').trim();
         if (libelle.length < 6 || libelle.length > 140 || LIBELLES_A_IGNORER.test(libelle) || !/^https?:/.test(lien)) continue;
