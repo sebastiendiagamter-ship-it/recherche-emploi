@@ -107,7 +107,7 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 .dev-ok{color:var(--ok)} .dev-err{color:var(--bad)} .dev-cours{color:var(--or-fonce)}
 @media (max-width:640px){.dev-table>div{grid-template-columns:1fr}}
 .nav a[hidden]{display:none!important}
-  .secret{-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:default}
+  .secret,.secret *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:default}
 .interrupteur{display:flex;gap:10px;align-items:center;font-weight:600}
 .interrupteur input{width:auto}
 .lien-x{border:0;background:none;color:inherit;cursor:pointer;padding:0 0 0 4px;font-size:12px;opacity:.7}
@@ -327,6 +327,7 @@ let toastT;
 // Mode développeur : cinq appuis rapides sur « Ma recherche d’emploi » (menu, ordinateur) ou sur le titre « Réglages » (iPhone) l’activent ou le désactivent.
 let appuisSecrets = 0, minuteurSecret = null;
 function appuiSecret() {
+  try { window.getSelection().removeAllRanges(); } catch { /* rien à désélectionner */ }
   clearTimeout(minuteurSecret);
   appuisSecrets++;
   if (appuisSecrets >= 5) { appuisSecrets = 0; basculerDev(!D.dev); return; }
@@ -1966,6 +1967,8 @@ function fermer() {
   rendre();
 }
 $('#voile').addEventListener('click', (e) => { if (e.target.id === 'voile') fermer(); });
+// Les appuis rapides sur un élément « secret » ne doivent pas sélectionner de texte (double ou triple clic).
+document.addEventListener('mousedown', (e) => { if (e.detail > 1 && e.target.closest('.secret')) e.preventDefault(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#voile').classList.contains('ouvert')) fermer(); });
 
 document.addEventListener('click', (e) => {
