@@ -84,6 +84,7 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 .tag{font-size:12.5px;background:#f0efea;color:#4a5160;border-radius:6px;padding:2px 7px;font-weight:600}
 .tag.pri{background:var(--pri-soft);color:var(--pri)}
 .tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.src{background:#eef2f7;color:#3a4a5e}
 .tag.nouv{background:#fff1c2;color:#7a5600;font-weight:600}
 .tag.warn{background:var(--warn-soft);color:var(--warn)}
 .tag.bad{background:var(--bad-soft);color:var(--bad)}
@@ -454,7 +455,7 @@ function aRelancer(c) {
 
 /* ---------- Navigation ---------- */
 let vueCourante = 'offres';
-const filtres = { liste: 'atrier', q: '', tri: 'score', contrat: '', mode: 'liste', colonne: 'a_envoyer' };
+const filtres = { liste: 'atrier', q: '', tri: 'score', contrat: '', source: '', mode: 'liste', colonne: 'a_envoyer' };
 let carteOffres = null, carteZone = null;
 
 function router() {
@@ -501,6 +502,10 @@ function vueOffres() {
   if (filtres.liste === 'nouvelles' && !cpt.nouvelles) filtres.liste = 'atrier';
   let l = filtres.liste === 'nouvelles' ? zone.filter((o) => NOUVELLES.has(o.id) && !etatOffre(o.id)) : zone.filter((o) => filtres.liste === 'toutes' || (filtres.liste === 'atrier' ? !etatOffre(o.id) : etatOffre(o.id) === filtres.liste));
   if (filtres.contrat) l = l.filter((o) => o.typeContrat === filtres.contrat);
+  const sourcesDispo = {};
+  for (const o of l) { const g = origine(o).groupe; sourcesDispo[g] = (sourcesDispo[g] || 0) + 1; }
+  if (filtres.source && !sourcesDispo[filtres.source]) filtres.source = '';
+  if (filtres.source) l = l.filter((o) => origine(o).groupe === filtres.source);
   if (filtres.q) { const q = motsListe(filtres.q.replace(/\s+/g, ',')); l = l.filter((o) => { const t = norm([o.intitule, o.entreprise, o.lieu, o.description].join(' ')); return q.every((m) => t.includes(m)); }); }
   const tri = { score: (a, b) => b.score - a.score || (b.dateCreation || '').localeCompare(a.dateCreation || ''), date: (a, b) => (b.dateCreation || '').localeCompare(a.dateCreation || ''), distance: (a, b) => (a.dist ?? 999) - (b.dist ?? 999) }[filtres.tri];
   l.sort(tri);
@@ -525,17 +530,19 @@ function vueOffres() {
     <div class="barre">
       <input type="search" id="q" placeholder="Rechercher (poste, entreprise, ville…)" value="${esc(filtres.q)}">
       <select id="tri"><option value="score">Plus pertinentes</option><option value="date">Plus récentes</option><option value="distance">Plus proches</option></select>
+      <select id="source"><option value="">Toutes sources</option>${ORDRE_SOURCES.filter((g) => sourcesDispo[g]).concat(Object.keys(sourcesDispo).filter((g) => !ORDRE_SOURCES.includes(g))).map((g) => `<option value="${esc(g)}">${esc(g)} (${sourcesDispo[g]})</option>`).join('')}</select>
       <select id="contrat"><option value="">Tous contrats</option>${contratsDispo.map((c) => `<option value="${esc(c)}">${esc(CONTRATS[c] || c)}</option>`).join('')}</select>
       <button class="btn" data-act="mode">${filtres.mode === 'liste' ? '🗺 Carte' : '☰ Liste'}</button>
     </div>
     ${filtres.liste === 'entreprises' ? listeEntreprisesHTML(entsVisibles) : filtres.mode === 'carte' ? '<div id="carteOffres"></div>' : `<div class="liste">${l.length ? l.map(carteOffreHTML).join('') : `<div class="vide">${!cpt.toutes ? 'Aucune annonce pour l’instant dans ton cercle.<br>Les nouvelles annonces arrivent chaque matin.' : filtres.liste === 'atrier' ? 'Tout est trié 👍<br>Les nouvelles annonces arrivent chaque matin.' : 'Aucune offre ici pour le moment.'}</div>`}</div>`}
   `;
-  $('#tri').value = filtres.tri; $('#contrat').value = filtres.contrat;
+  $('#tri').value = filtres.tri; $('#contrat').value = filtres.contrat; $('#source').value = filtres.source;
   const fav = $('#favori');
   if (fav) { fav.href = codeFavori(); fav.addEventListener('click', (e) => { e.preventDefault(); toast('Glisse ce bouton dans ta barre de favoris (Ctrl+Maj+B pour l’afficher), puis utilise-le sur une offre Indeed.', 6000); }); }
   $('#q').addEventListener('input', (e) => { filtres.q = e.target.value; clearTimeout(window._qT); window._qT = setTimeout(() => { const pos = e.target.selectionStart; vueOffres(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }, 250); });
   $('#tri').addEventListener('change', (e) => { filtres.tri = e.target.value; vueOffres(); });
   $('#contrat').addEventListener('change', (e) => { filtres.contrat = e.target.value; vueOffres(); });
+  $('#source').addEventListener('change', (e) => { filtres.source = e.target.value; vueOffres(); });
   if (filtres.mode === 'carte' && filtres.liste !== 'entreprises') dessinerCarteOffres(l);
 }
 function listeEntreprisesHTML(liste) {
@@ -626,12 +633,24 @@ function carteOffreHTML(o) {
   return `<article class="offre ${e === 'ecartee' ? 'ecartee' : ''}" data-act="ouvrir" data-id="${esc(o.id)}">
     <div class="o-top"><h3>${!vue ? '<span title="Nouvelle" style="color:var(--pri)">● </span>' : ''}${esc(o.intitule)}</h3><span class="score ${classeScore(o.score)}" title="Pertinence">${o.score}</span></div>
     <div class="o-meta">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${o.dist != null ? ` · ${Math.round(o.dist)} km` : ''}</div>
-    <div class="tags">${NOUVELLES.has(o.id) ? '<span class="tag nouv">🆕 Nouvelle</span>' : ''}${o.typeContrat ? `<span class="tag pri">${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}<span class="tag">${esc(ilya(o.dateCreation))}</span>${o.zoneLarge ? '<span class="tag">Gironde, ville non précisée</span>' : ''}${o.manuel || o.source === 'Ajout manuel' ? `<span class="tag">${esc(o.source === 'Ajout manuel' ? 'Ajout manuel' : o.source)}</span>` : ''}${c ? `<span class="tag ok">Candidature : ${esc(STATUTS[c.statut])}</span>` : ''}</div>
+    <div class="tags">${NOUVELLES.has(o.id) ? '<span class="tag nouv">🆕 Nouvelle</span>' : ''}${o.typeContrat ? `<span class="tag pri">${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}<span class="tag">${esc(ilya(o.dateCreation))}</span>${o.zoneLarge ? '<span class="tag">Gironde, ville non précisée</span>' : ''}<span class="tag src" title="D’où vient l’annonce">${esc(origine(o).libelle)}</span>${c ? `<span class="tag ok">Candidature : ${esc(STATUTS[c.statut])}</span>` : ''}</div>
     <div class="o-actions">
       <button class="btn mini ${e === 'gardee' ? 'garde' : ''}" data-act="garder" data-id="${esc(o.id)}">${e === 'gardee' ? '★ Gardée' : '☆ Garder'}</button>
       <button class="btn mini" data-act="ecarter" data-id="${esc(o.id)}">${e === 'ecartee' ? 'Remettre' : 'Écarter'}</button>
     </div>
   </article>`;
+}
+// D'où vient l'annonce : groupe (pour le filtre) et libellé affiché sur la carte
+const ORDRE_SOURCES = ['Alertes e-mail', 'EURES', 'Jooble', 'Choisir le Service Public', 'Ajout manuel'];
+function origine(o) {
+  const s = String(o.source || '');
+  if (/\(alerte e-mail\)/.test(s)) return { groupe: 'Alertes e-mail', libelle: '📧 Alerte e-mail ' + s.replace(/\s*\(alerte e-mail\)/, '') };
+  if (/^Jooble/.test(s)) { const site = (s.match(/\((.+)\)/) || [])[1]; return { groupe: 'Jooble', libelle: '🔎 Jooble' + (site ? ' · ' + site : '') }; }
+  if (o.manuel || s === 'Ajout manuel') return { groupe: 'Ajout manuel', libelle: '✍️ Ajout manuel' };
+  if (/Service Public/i.test(s)) return { groupe: 'Choisir le Service Public', libelle: '🏛️ Choisir le Service Public' };
+  if (/^EURES/.test(s)) return { groupe: 'EURES', libelle: '🇪🇺 EURES' };
+  if (/France Travail/i.test(s)) return { groupe: 'France Travail', libelle: 'France Travail' };
+  return { groupe: s || 'Autre', libelle: s || 'Autre' };
 }
 const lieuCourt = (l) => String(l || '').replace(/^\d{2,3}\s*-\s*/, '').toLowerCase().replace(/(^|[\s-])\S/g, (m) => m.toUpperCase()) || 'Lieu non précisé';
 
@@ -661,7 +680,7 @@ function ouvrirOffre(id) {
   const dist = o.lat ? Math.round(distanceKm(S.zone, o)) : null;
   ouvrir(`
     <div class="f-entete"><div><h2>${esc(o.intitule)}</h2><div class="sous">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${dist != null ? ` · ${dist} km` : ''}</div></div><button class="fermer" data-act="fermer" aria-label="Fermer">×</button></div>
-    <div class="tags">${o.typeContratLibelle || o.typeContrat ? `<span class="tag pri">${esc(o.typeContratLibelle || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}${o.salaire ? `<span class="tag">💶 ${esc(o.salaire)}</span>` : ''}${o.experience ? `<span class="tag">${esc(o.experience)}</span>` : ''}<span class="tag">Publiée ${esc(ilya(o.dateCreation))}</span><span class="tag">${esc(o.source || '')}</span></div>
+    <div class="tags">${o.typeContratLibelle || o.typeContrat ? `<span class="tag pri">${esc(o.typeContratLibelle || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}${o.salaire ? `<span class="tag">💶 ${esc(o.salaire)}</span>` : ''}${o.experience ? `<span class="tag">${esc(o.experience)}</span>` : ''}<span class="tag">Publiée ${esc(ilya(o.dateCreation))}</span><span class="tag src">${esc(origine(o).libelle)}</span></div>
     <div class="actions" style="margin:14px 0">
       ${o.url ? `<a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">${o.source === 'EURES' ? 'Voir l’annonce et postuler ↗' : 'Voir l’offre d’origine ↗'}</a>` : ''}
       ${c ? `<button class="btn pri" data-act="ouvrirCand" data-id="${esc(c.id)}">Ma candidature (${esc(STATUTS[c.statut])})</button>` : `<button class="btn pri" data-act="postuler" data-id="${esc(id)}">✍️ Je postule : préparer ma candidature</button>`}
