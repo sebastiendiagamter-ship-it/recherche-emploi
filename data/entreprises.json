@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-09T18:19:26.027Z",
+ "genere": "2026-12-09T18:31:47.564Z",
  "source": "La Bonne Boîte – France Travail",
  "metiers": [
   "recouvrement",
@@ -11,9 +11,10 @@
   "secretaire de direction",
   "gestionnaire administratif",
   "gestionnaire comptable",
-  "gestionnaire ressources humaines"
+  "gestionnaire ressources humaines",
+  "temps partage"
  ],
- "nombre": 1074,
+ "nombre": 1135,
  "entreprises": [
   {
    "id": "LBB83902642400086",
@@ -483,7 +484,8 @@
    "potentiel": 81.42964021958882,
    "fort": true,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/50414162300042"
   },
@@ -918,7 +920,8 @@
    "potentiel": 65.82798329933334,
    "fort": false,
    "metiers": [
-    "pilotage performance"
+    "pilotage performance",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/88295193200020"
   },
@@ -977,7 +980,8 @@
    "potentiel": 63.54617783093333,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/70204275500281"
   },
@@ -1016,6 +1020,24 @@
     "protection sociale"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/97834457000012"
+  },
+  {
+   "id": "LBB61203949500603",
+   "siret": "61203949500603",
+   "nom": "THALES AVS FRANCE SAS",
+   "enseigne": "",
+   "secteur": "Fabrication d'équipements d'aide à la navigation",
+   "effectif": "1000 à 1999 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8485,
+   "lng": -0.704082,
+   "potentiel": 61.6204264192,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/61203949500603"
   },
   {
    "id": "LBB83046171100020",
@@ -1137,6 +1159,24 @@
     "gestionnaire ressources humaines"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/41058110200010"
+  },
+  {
+   "id": "LBB38347509200193",
+   "siret": "38347509200193",
+   "nom": "THALES DMS FRANCE SAS",
+   "enseigne": "",
+   "secteur": "Fabrication d'équipements d'aide à la navigation",
+   "effectif": "1000 à 1999 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8485,
+   "lng": -0.704289,
+   "potentiel": 58.1331934848,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38347509200193"
   },
   {
    "id": "LBB88056649200026",
@@ -1310,7 +1350,8 @@
    "potentiel": 52.1185956628,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/48840482300285"
   },
@@ -1405,7 +1446,8 @@
    "potentiel": 50.27463199579999,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/31873288000600"
   },
@@ -1692,7 +1734,8 @@
    "potentiel": 41.9963785605,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/31500094300813"
   },
@@ -1933,6 +1976,24 @@
     "gestionnaire ressources humaines"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/48193249900108"
+  },
+  {
+   "id": "LBB51903224700032",
+   "siret": "51903224700032",
+   "nom": "ARIANEGROUP SAS",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "10 à 19 salariés",
+   "ville": "Saint-Médard-en-Jalles",
+   "codePostal": "33160",
+   "lat": 44.8943,
+   "lng": -0.771657,
+   "potentiel": 36.5536419625,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/51903224700032"
   },
   {
    "id": "LBB52919549700076",
@@ -2190,6 +2251,24 @@
     "gestionnaire ressources humaines"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/19331424200010"
+  },
+  {
+   "id": "LBB41481521700206",
+   "siret": "41481521700206",
+   "nom": "SAFRAN AIRCRAFT ENGINES",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "20 à 49 salariés",
+   "ville": "Bordeaux",
+   "codePostal": "33100",
+   "lat": 44.8424,
+   "lng": -0.563226,
+   "potentiel": 30.949130368000006,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/41481521700206"
   },
   {
    "id": "LBB18007003901274",
@@ -2847,6 +2926,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/43977769900034"
   },
   {
+   "id": "LBB71204245600160",
+   "siret": "71204245600160",
+   "nom": "DASSAULT AVIATION",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "500 à 999 salariés",
+   "ville": "Martignas-sur-Jalle",
+   "codePostal": "33127",
+   "lat": 44.8499,
+   "lng": -0.773104,
+   "potentiel": 22.687735314500003,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/71204245600160"
+  },
+  {
    "id": "LBB33441214500230",
    "siret": "33441214500230",
    "nom": "IRSS",
@@ -3397,6 +3494,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38056665300032"
   },
   {
+   "id": "LBB42476141900193",
+   "siret": "42476141900193",
+   "nom": "OVH",
+   "enseigne": "",
+   "secteur": "Fabrication d'ordinateurs et d'équipements périphériques",
+   "effectif": "",
+   "ville": "Bordeaux",
+   "codePostal": "33300",
+   "lat": 44.8643,
+   "lng": -0.558,
+   "potentiel": 19.866355415500003,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/42476141900193"
+  },
+  {
    "id": "LBB78184053300033",
    "siret": "78184053300033",
    "nom": "GROUPE H2O",
@@ -3453,6 +3568,24 @@
     "assistant direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/49346940700024"
+  },
+  {
+   "id": "LBB87971281800035",
+   "siret": "87971281800035",
+   "nom": "ITALROM YACHT",
+   "enseigne": "",
+   "secteur": "Réparation et maintenance navale",
+   "effectif": "",
+   "ville": "Bordeaux",
+   "codePostal": "33000",
+   "lat": 44.8436,
+   "lng": -0.573344,
+   "potentiel": 19.483621677000002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/87971281800035"
   },
   {
    "id": "LBB38136114600032",
@@ -3814,6 +3947,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/35113090100017"
   },
   {
+   "id": "LBB77812761300017",
+   "siret": "77812761300017",
+   "nom": "AIRBUS ATLANTIC",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "100 à 199 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8386,
+   "lng": -0.716107,
+   "potentiel": 17.789468332500004,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/77812761300017"
+  },
+  {
    "id": "LBB41887869000027",
    "siret": "41887869000027",
    "nom": "MAUFFREY NOUVELLE AQUITAINE",
@@ -3883,7 +4034,8 @@
    "potentiel": 17.56403705205,
    "fort": false,
    "metiers": [
-    "pilotage performance"
+    "pilotage performance",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/90043008300015"
   },
@@ -4291,7 +4443,8 @@
    "potentiel": 16.2851744874,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/81999919400031"
   },
@@ -4439,7 +4592,8 @@
    "potentiel": 15.7897948299,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/42867712400417"
   },
@@ -5616,7 +5770,8 @@
    "potentiel": 12.22733337735,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/35123083400084"
   },
@@ -5918,7 +6073,8 @@
    "potentiel": 11.32928731935,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/35290570700472"
   },
@@ -6207,6 +6363,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40474913700026"
   },
   {
+   "id": "LBB34921393400061",
+   "siret": "34921393400061",
+   "nom": "DELTAMED SA",
+   "enseigne": "ALPINE BIOMED FRANCE",
+   "secteur": "Fabrication d'équipements d'irradiation médicale, d'équipements électromédicaux et électrothérapeutiques",
+   "effectif": "20 à 49 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8338,
+   "lng": -0.67971,
+   "potentiel": 10.859356864,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/34921393400061"
+  },
+  {
    "id": "LBB81087046900014",
    "siret": "81087046900014",
    "nom": "PROMENALD",
@@ -6332,7 +6506,8 @@
    "potentiel": 10.64642085325,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/81220347900017"
   },
@@ -6650,7 +6825,8 @@
    "potentiel": 10.008335496249998,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/35386190900441"
   },
@@ -6705,7 +6881,8 @@
    "potentiel": 9.92337864245,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/39402693400643"
   },
@@ -7148,7 +7325,8 @@
    "potentiel": 9.127953434599998,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/79927853600096"
   },
@@ -7187,6 +7365,24 @@
     "gestionnaire ressources humaines"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/48863254800035"
+  },
+  {
+   "id": "LBB39759624800013",
+   "siret": "39759624800013",
+   "nom": "SYNERGY",
+   "enseigne": "",
+   "secteur": "Fabrication de cartes électroniques assemblées",
+   "effectif": "100 à 199 salariés",
+   "ville": "Pessac",
+   "codePostal": "33600",
+   "lat": 44.779,
+   "lng": -0.674306,
+   "potentiel": 9.08214272985,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/39759624800013"
   },
   {
    "id": "LBB19331739300018",
@@ -7281,6 +7477,24 @@
     "gestionnaire administratif"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/78189698000021"
+  },
+  {
+   "id": "LBB33073077100574",
+   "siret": "33073077100574",
+   "nom": "EIFFAGE ENERGIE SYSTEMES - COLLABORATIVE",
+   "enseigne": "",
+   "secteur": "Mécanique industrielle",
+   "effectif": "100 à 199 salariés",
+   "ville": "Artigues-près-Bordeaux",
+   "codePostal": "33370",
+   "lat": 44.8566,
+   "lng": -0.495903,
+   "potentiel": 9.00210316885,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/33073077100574"
   },
   {
    "id": "LBB48780212600010",
@@ -7580,6 +7794,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/94066758700015"
   },
   {
+   "id": "LBB43318512100228",
+   "siret": "43318512100228",
+   "nom": "EXAIL",
+   "enseigne": "",
+   "secteur": "Fabrication d'équipements d'aide à la navigation",
+   "effectif": "",
+   "ville": "Gradignan",
+   "codePostal": "33170",
+   "lat": 44.7737,
+   "lng": -0.636229,
+   "potentiel": 8.534695057199999,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/43318512100228"
+  },
+  {
    "id": "LBB81770686400029",
    "siret": "81770686400029",
    "nom": "VS AUDITEX",
@@ -7647,9 +7879,28 @@
    "potentiel": 8.469992294399999,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/42829258500133"
+  },
+  {
+   "id": "LBB39759624800021",
+   "siret": "39759624800021",
+   "nom": "SYNERGY",
+   "enseigne": "",
+   "secteur": "Fabrication de cartes électroniques assemblées",
+   "effectif": "",
+   "ville": "Canéjan",
+   "codePostal": "33610",
+   "lat": 44.7755,
+   "lng": -0.656801,
+   "potentiel": 8.43271686235,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/39759624800021"
   },
   {
    "id": "LBB90264409500041",
@@ -7778,6 +8029,24 @@
     "administration ventes"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38356741900023"
+  },
+  {
+   "id": "LBB80275405100026",
+   "siret": "80275405100026",
+   "nom": "SN SOGEMEC",
+   "enseigne": "",
+   "secteur": "Mécanique industrielle",
+   "effectif": "20 à 49 salariés",
+   "ville": "Izon",
+   "codePostal": "33450",
+   "lat": 44.917,
+   "lng": -0.37912,
+   "potentiel": 8.263278845750001,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/80275405100026"
   },
   {
    "id": "LBB52863162500050",
@@ -7926,6 +8195,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40294691700034"
   },
   {
+   "id": "LBB46020064500022",
+   "siret": "46020064500022",
+   "nom": "L ELECTROLYSE",
+   "enseigne": "",
+   "secteur": "Traitement et revêtement des métaux",
+   "effectif": "100 à 199 salariés",
+   "ville": "Latresne",
+   "codePostal": "33360",
+   "lat": 44.7838,
+   "lng": -0.49887,
+   "potentiel": 8.117928962,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/46020064500022"
+  },
+  {
    "id": "LBB83215840600013",
    "siret": "83215840600013",
    "nom": "DPRC",
@@ -8012,7 +8299,8 @@
    "potentiel": 7.9692195128,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/41021801000883"
   },
@@ -8030,7 +8318,8 @@
    "potentiel": 7.9408904620500005,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/80777684400043"
   },
@@ -8120,7 +8409,8 @@
    "potentiel": 7.85999360055,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/52460406300023"
   },
@@ -8229,7 +8519,8 @@
    "potentiel": 7.785307921299999,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/89097492600036"
   },
@@ -8465,6 +8756,42 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/78928879200045"
   },
   {
+   "id": "LBB82996155600026",
+   "siret": "82996155600026",
+   "nom": "AMG AEROSTRUCTURE",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "1 à 2 salariés",
+   "ville": "Izon",
+   "codePostal": "33450",
+   "lat": 44.9225,
+   "lng": -0.374451,
+   "potentiel": 7.578838148500002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/82996155600026"
+  },
+  {
+   "id": "LBB35352220400208",
+   "siret": "35352220400208",
+   "nom": "DAHER INDUSTRIAL SERVICES",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.847,
+   "lng": -0.692897,
+   "potentiel": 7.5000019486500005,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/35352220400208"
+  },
+  {
    "id": "LBB95376865200026",
    "siret": "95376865200026",
    "nom": "EM-AY",
@@ -8550,7 +8877,8 @@
    "potentiel": 7.418878466999999,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/82036333100159"
   },
@@ -8626,6 +8954,24 @@
     "administration ventes"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/32015398400457"
+  },
+  {
+   "id": "LBB82317179800031",
+   "siret": "82317179800031",
+   "nom": "AERONEFS SERVICES",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "50 à 99 salariés",
+   "ville": "Saint-Jean-d'Illac",
+   "codePostal": "33127",
+   "lat": 44.8141,
+   "lng": -0.729568,
+   "potentiel": 7.3781067605000015,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/82317179800031"
   },
   {
    "id": "LBB45167897301853",
@@ -8994,7 +9340,8 @@
    "potentiel": 7.01200058195,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/91345210800016"
   },
@@ -9085,7 +9432,8 @@
    "potentiel": 6.9192570265,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/39909133900263"
   },
@@ -9498,7 +9846,8 @@
    "potentiel": 6.458144915949999,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/81189008600010"
   },
@@ -9667,7 +10016,8 @@
    "potentiel": 6.303198642649999,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/53859231200028"
   },
@@ -10085,6 +10435,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/89334346700021"
   },
   {
+   "id": "LBB50049498400049",
+   "siret": "50049498400049",
+   "nom": "EVTRONIC",
+   "enseigne": "EVBOX",
+   "secteur": "Fabrication d'autres matériels électriques",
+   "effectif": "50 à 99 salariés",
+   "ville": "Léognan",
+   "codePostal": "33850",
+   "lat": 44.741,
+   "lng": -0.612953,
+   "potentiel": 5.9385405141,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/50049498400049"
+  },
+  {
    "id": "LBB81893542100029",
    "siret": "81893542100029",
    "nom": "NFINITE",
@@ -10341,6 +10709,24 @@
     "secretaire de direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/84303193100028"
+  },
+  {
+   "id": "LBB31096730200038",
+   "siret": "31096730200038",
+   "nom": "STRYKER SPINE",
+   "enseigne": "",
+   "secteur": "Fabrication de matériel médico-chirurgical et dentaire",
+   "effectif": "250 à 499 salariés",
+   "ville": "Cestas",
+   "codePostal": "33610",
+   "lat": 44.7525,
+   "lng": -0.68705,
+   "potentiel": 5.7967425771,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/31096730200038"
   },
   {
    "id": "LBB34959242800057",
@@ -10693,7 +11079,8 @@
    "potentiel": 5.5519788733499995,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/50295859800158"
   },
@@ -10711,7 +11098,8 @@
    "potentiel": 5.51802868335,
    "fort": false,
    "metiers": [
-    "pilotage performance"
+    "pilotage performance",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40137531601716"
   },
@@ -11165,7 +11553,8 @@
    "metiers": [
     "recouvrement",
     "administration ventes",
-    "gestionnaire comptable"
+    "gestionnaire comptable",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/44458735600031"
   },
@@ -11727,7 +12116,8 @@
    "potentiel": 4.890381919149999,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/49211649600034"
   },
@@ -11745,7 +12135,8 @@
    "potentiel": 4.889927442399999,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40453692200242"
   },
@@ -11763,7 +12154,8 @@
    "potentiel": 4.8817468609,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/85171636500016"
   },
@@ -12048,7 +12440,8 @@
    "potentiel": 4.717347471199999,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/44171641200123"
   },
@@ -12220,6 +12613,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/50831711200011"
   },
   {
+   "id": "LBB81520073800020",
+   "siret": "81520073800020",
+   "nom": "NEXTEAM SHEET METAL",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "50 à 99 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.843,
+   "lng": -0.68551,
+   "potentiel": 4.60473241995,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/81520073800020"
+  },
+  {
    "id": "LBB50996107400085",
    "siret": "50996107400085",
    "nom": "SELLSY",
@@ -12235,7 +12646,8 @@
    "metiers": [
     "recouvrement",
     "administration ventes",
-    "gestionnaire comptable"
+    "gestionnaire comptable",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/50996107400085"
   },
@@ -12364,7 +12776,8 @@
    "potentiel": 4.480686278249999,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/44101620100036"
   },
@@ -12460,6 +12873,24 @@
     "assistant direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/84025082300035"
+  },
+  {
+   "id": "LBB38412505000029",
+   "siret": "38412505000029",
+   "nom": "ROXEL FRANCE",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "250 à 499 salariés",
+   "ville": "Saint-Médard-en-Jalles",
+   "codePostal": "33160",
+   "lat": 44.8664,
+   "lng": -0.728693,
+   "potentiel": 4.4431998012500005,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38412505000029"
   },
   {
    "id": "LBB84437032000039",
@@ -12665,6 +13096,24 @@
     "gestionnaire administratif"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/46420036900161"
+  },
+  {
+   "id": "LBB39383327200056",
+   "siret": "39383327200056",
+   "nom": "TDM",
+   "enseigne": "",
+   "secteur": "Fabrication de cartes électroniques assemblées",
+   "effectif": "20 à 49 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8405,
+   "lng": -0.692813,
+   "potentiel": 4.33650821875,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/39383327200056"
   },
   {
    "id": "LBB88155184000013",
@@ -13028,6 +13477,42 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/94014004900013"
   },
   {
+   "id": "LBB42867809800040",
+   "siret": "42867809800040",
+   "nom": "CUVELIER POLYMECA INDUSTRIE",
+   "enseigne": "",
+   "secteur": "Mécanique industrielle",
+   "effectif": "20 à 49 salariés",
+   "ville": "Biganos",
+   "codePostal": "33380",
+   "lat": 44.6518,
+   "lng": -0.936836,
+   "potentiel": 4.146540226350001,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/42867809800040"
+  },
+  {
+   "id": "LBB78178596900044",
+   "siret": "78178596900044",
+   "nom": "LABORATOIRE DU SUD OUEST",
+   "enseigne": "",
+   "secteur": "Fabrication de matériel médico-chirurgical et dentaire",
+   "effectif": "20 à 49 salariés",
+   "ville": "Bouliac",
+   "codePostal": "33270",
+   "lat": 44.8186,
+   "lng": -0.504433,
+   "potentiel": 4.14210123225,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/78178596900044"
+  },
+  {
    "id": "LBB85014893300011",
    "siret": "85014893300011",
    "nom": "GESTFORM DEVELOPPEMENT",
@@ -13063,6 +13548,24 @@
     "secretaire de direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/43045483500132"
+  },
+  {
+   "id": "LBB41499715500034",
+   "siret": "41499715500034",
+   "nom": "SCHARS SA",
+   "enseigne": "",
+   "secteur": "Réparation d'ouvrages en métaux",
+   "effectif": "20 à 49 salariés",
+   "ville": "Cestas",
+   "codePostal": "33610",
+   "lat": 44.7128,
+   "lng": -0.743564,
+   "potentiel": 4.130080053,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/41499715500034"
   },
   {
    "id": "LBB77558666200642",
@@ -13118,6 +13621,42 @@
     "assistant direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/81239492200015"
+  },
+  {
+   "id": "LBB33913536000099",
+   "siret": "33913536000099",
+   "nom": "SATYS SEALING & PAINTING FRANCE",
+   "enseigne": "",
+   "secteur": "Traitement et revêtement des métaux",
+   "effectif": "",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.847,
+   "lng": -0.692897,
+   "potentiel": 4.113991544,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/33913536000099"
+  },
+  {
+   "id": "LBB34287401300051",
+   "siret": "34287401300051",
+   "nom": "PRODITEC",
+   "enseigne": "",
+   "secteur": "Fabrication de matériels optique et photographique",
+   "effectif": "20 à 49 salariés",
+   "ville": "Pessac",
+   "codePostal": "33600",
+   "lat": 44.7782,
+   "lng": -0.664676,
+   "potentiel": 4.1125280883999995,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/34287401300051"
   },
   {
    "id": "LBB78182818100292",
@@ -13929,7 +14468,8 @@
    "metiers": [
     "recouvrement",
     "administration ventes",
-    "gestionnaire comptable"
+    "gestionnaire comptable",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/81878299700071"
   },
@@ -14417,6 +14957,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40305211101568"
   },
   {
+   "id": "LBB41100694300293",
+   "siret": "41100694300293",
+   "nom": "NETCO",
+   "enseigne": "",
+   "secteur": "Fabrication d'autres articles en caoutchouc",
+   "effectif": "20 à 49 salariés",
+   "ville": "Bordeaux",
+   "codePostal": "33300",
+   "lat": 44.8928,
+   "lng": -0.544263,
+   "potentiel": 3.5130495632999996,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/41100694300293"
+  },
+  {
    "id": "LBB82793566900081",
    "siret": "82793566900081",
    "nom": "GEORGES",
@@ -14449,7 +15007,8 @@
    "potentiel": 3.509772448,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40014964700275"
   },
@@ -14544,7 +15103,8 @@
    "metiers": [
     "recouvrement",
     "administration ventes",
-    "gestionnaire comptable"
+    "gestionnaire comptable",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/34328066500138"
   },
@@ -14640,6 +15200,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40305211102772"
   },
   {
+   "id": "LBB34387926800054",
+   "siret": "34387926800054",
+   "nom": "JV MECHANICS",
+   "enseigne": "",
+   "secteur": "Mécanique industrielle",
+   "effectif": "50 à 99 salariés",
+   "ville": "Eysines",
+   "codePostal": "33320",
+   "lat": 44.862,
+   "lng": -0.662377,
+   "potentiel": 3.3959838654,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/34387926800054"
+  },
+  {
    "id": "LBB30247504102410",
    "siret": "30247504102410",
    "nom": "STELLANTIS &YOU FRANCE SAS",
@@ -14725,7 +15303,8 @@
    "potentiel": 3.3722780818999993,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/45184812100021"
   },
@@ -14781,7 +15360,8 @@
    "metiers": [
     "recouvrement",
     "administration ventes",
-    "gestionnaire comptable"
+    "gestionnaire comptable",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/49324189700088"
   },
@@ -15172,6 +15752,24 @@
     "gestionnaire comptable"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/98492468800018"
+  },
+  {
+   "id": "LBB40534827700055",
+   "siret": "40534827700055",
+   "nom": "S.S.T. FRANCE",
+   "enseigne": "",
+   "secteur": "Fabrication d'autres matériels électriques",
+   "effectif": "10 à 19 salariés",
+   "ville": "Bordeaux",
+   "codePostal": "33300",
+   "lat": 44.886,
+   "lng": -0.556509,
+   "potentiel": 3.2232981528,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40534827700055"
   },
   {
    "id": "LBB40332416300217",
@@ -15626,7 +16224,8 @@
    "potentiel": 3.0425400505499995,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/48028564200041"
   },
@@ -15718,7 +16317,8 @@
    "potentiel": 3.0042125112999996,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/79128948100149"
   },
@@ -15863,7 +16463,8 @@
    "potentiel": 2.9597646851499997,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/85216062100029"
   },
@@ -16009,7 +16610,8 @@
    "potentiel": 2.9247699754,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/34412226200167"
   },
@@ -16413,7 +17015,8 @@
    "potentiel": 2.7683390780499995,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/33345540000080"
   },
@@ -16562,7 +17165,8 @@
    "potentiel": 2.7416764420499997,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/49379960500107"
   },
@@ -16706,7 +17310,8 @@
    "potentiel": 2.6940775771,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/82258490000069"
   },
@@ -16822,6 +17427,24 @@
     "gestionnaire comptable"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/35146649500030"
+  },
+  {
+   "id": "LBB84498503600020",
+   "siret": "84498503600020",
+   "nom": "DBP AQUITAINE",
+   "enseigne": "",
+   "secteur": "Traitement et revêtement des métaux",
+   "effectif": "20 à 49 salariés",
+   "ville": "Le Barp",
+   "codePostal": "33114",
+   "lat": 44.6211,
+   "lng": -0.787252,
+   "potentiel": 2.62735876,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/84498503600020"
   },
   {
    "id": "LBB31526950600012",
@@ -16973,6 +17596,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/84957729100016"
   },
   {
+   "id": "LBB39003057500026",
+   "siret": "39003057500026",
+   "nom": "DECAP'SERVICES",
+   "enseigne": "",
+   "secteur": "Traitement et revêtement des métaux",
+   "effectif": "10 à 19 salariés",
+   "ville": "Saint-Jean-d'Illac",
+   "codePostal": "33127",
+   "lat": 44.8124,
+   "lng": -0.728456,
+   "potentiel": 2.5158030300000003,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/39003057500026"
+  },
+  {
    "id": "LBB49115548700029",
    "siret": "49115548700029",
    "nom": "D.L.B.C",
@@ -16986,7 +17627,8 @@
    "potentiel": 2.5068494165,
    "fort": false,
    "metiers": [
-    "secretaire de direction"
+    "secretaire de direction",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/49115548700029"
   },
@@ -17062,6 +17704,25 @@
     "pilotage performance"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/43795796200040"
+  },
+  {
+   "id": "LBB38994331700047",
+   "siret": "38994331700047",
+   "nom": "NORMAD 1",
+   "enseigne": "NORMAD1",
+   "secteur": "Edition de logiciels applicatifs",
+   "effectif": "1 à 2 salariés",
+   "ville": "Saint-Médard-en-Jalles",
+   "codePostal": "33160",
+   "lat": 44.9015,
+   "lng": -0.748556,
+   "potentiel": 2.49574729155,
+   "fort": false,
+   "metiers": [
+    "administration ventes",
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38994331700047"
   },
   {
    "id": "LBB78925532000028",
@@ -17188,7 +17849,8 @@
    "potentiel": 2.4410855195999996,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/33248402100131"
   },
@@ -17554,7 +18216,8 @@
    "potentiel": 2.2405358384,
    "fort": false,
    "metiers": [
-    "secretaire de direction"
+    "secretaire de direction",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/44115936500010"
   },
@@ -17629,6 +18292,42 @@
     "protection sociale"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/52033890600032"
+  },
+  {
+   "id": "LBB82945705000021",
+   "siret": "82945705000021",
+   "nom": "LABEL DENT BORDEAUX",
+   "enseigne": "",
+   "secteur": "Fabrication de matériel médico-chirurgical et dentaire",
+   "effectif": "50 à 99 salariés",
+   "ville": "Gradignan",
+   "codePostal": "33170",
+   "lat": 44.7753,
+   "lng": -0.637402,
+   "potentiel": 2.2240207672500003,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/82945705000021"
+  },
+  {
+   "id": "LBB78193928500024",
+   "siret": "78193928500024",
+   "nom": "JVCOATING",
+   "enseigne": "",
+   "secteur": "Traitement et revêtement des métaux",
+   "effectif": "50 à 99 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8523,
+   "lng": -0.675524,
+   "potentiel": 2.221342968,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/78193928500024"
   },
   {
    "id": "LBB78805803010452",
@@ -17813,6 +18512,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/44827548700032"
   },
   {
+   "id": "LBB39149303800049",
+   "siret": "39149303800049",
+   "nom": "SELLERIE DECORATION AMENAGEMENTS",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "10 à 19 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8497,
+   "lng": -0.685906,
+   "potentiel": 2.0316858990500006,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/39149303800049"
+  },
+  {
    "id": "LBB80095356400609",
    "siret": "80095356400609",
    "nom": "MERCURE FORMATION",
@@ -17881,7 +18598,8 @@
    "fort": false,
    "metiers": [
     "pilotage performance",
-    "secretaire de direction"
+    "secretaire de direction",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/35115338200129"
   },
@@ -17902,6 +18620,24 @@
     "secretaire de direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/88491216300026"
+  },
+  {
+   "id": "LBB30606431201100",
+   "siret": "30606431201100",
+   "nom": "LAGARRIGUE",
+   "enseigne": "LAGARRIGUE by EQWAL",
+   "secteur": "Fabrication de matériel médico-chirurgical et dentaire",
+   "effectif": "",
+   "ville": "Pessac",
+   "codePostal": "33600",
+   "lat": 44.8115,
+   "lng": -0.675253,
+   "potentiel": 2.00709304035,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/30606431201100"
   },
   {
    "id": "LBB52127973700055",
@@ -17976,6 +18712,42 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/84295323400031"
   },
   {
+   "id": "LBB85212980800022",
+   "siret": "85212980800022",
+   "nom": "BARRAUX JEROME",
+   "enseigne": "ENTRE DEUX LAB",
+   "secteur": "Fabrication de matériel médico-chirurgical et dentaire",
+   "effectif": "",
+   "ville": "Fargues-Saint-Hilaire",
+   "codePostal": "33370",
+   "lat": 44.8281,
+   "lng": -0.447404,
+   "potentiel": 1.9832904967500002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/85212980800022"
+  },
+  {
+   "id": "LBB45720234900017",
+   "siret": "45720234900017",
+   "nom": "FONDERIE PENA",
+   "enseigne": "",
+   "secteur": "Fonderie d'acier",
+   "effectif": "20 à 49 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8098,
+   "lng": -0.726504,
+   "potentiel": 1.9625504219999999,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/45720234900017"
+  },
+  {
    "id": "LBB98001538200032",
    "siret": "98001538200032",
    "nom": "HEXAGP",
@@ -17989,27 +18761,10 @@
    "potentiel": 1.9553710676499998,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/98001538200032"
-  },
-  {
-   "id": "LBB38994331700047",
-   "siret": "38994331700047",
-   "nom": "NORMAD 1",
-   "enseigne": "NORMAD1",
-   "secteur": "Edition de logiciels applicatifs",
-   "effectif": "1 à 2 salariés",
-   "ville": "Saint-Médard-en-Jalles",
-   "codePostal": "33160",
-   "lat": 44.9015,
-   "lng": -0.748556,
-   "potentiel": 1.9479009925500002,
-   "fort": false,
-   "metiers": [
-    "administration ventes"
-   ],
-   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38994331700047"
   },
   {
    "id": "LBB45194978800025",
@@ -18030,6 +18785,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/45194978800025"
   },
   {
+   "id": "LBB31820045800020",
+   "siret": "31820045800020",
+   "nom": "DELOBEL INDUSTRY",
+   "enseigne": "",
+   "secteur": "Mécanique industrielle",
+   "effectif": "20 à 49 salariés",
+   "ville": "Salles",
+   "codePostal": "33770",
+   "lat": 44.5454,
+   "lng": -0.853012,
+   "potentiel": 1.9150904032000002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/31820045800020"
+  },
+  {
    "id": "LBB83858788900018",
    "siret": "83858788900018",
    "nom": "UNION REGIONALE INTERPROFESSIONNELLE C",
@@ -18046,6 +18819,24 @@
     "secretaire de direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/83858788900018"
+  },
+  {
+   "id": "LBB38956780100037",
+   "siret": "38956780100037",
+   "nom": "SERGE TAUZIN",
+   "enseigne": "TAUZIN Group",
+   "secteur": "Traitement et revêtement des métaux",
+   "effectif": "10 à 19 salariés",
+   "ville": "Saint-Médard-en-Jalles",
+   "codePostal": "33160",
+   "lat": 44.864,
+   "lng": -0.70545,
+   "potentiel": 1.890553054,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38956780100037"
   },
   {
    "id": "LBB38897320800043",
@@ -18301,6 +19092,25 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/13002792300189"
   },
   {
+   "id": "LBB83106615400046",
+   "siret": "83106615400046",
+   "nom": "THEGREENSHOT FRANCE",
+   "enseigne": "",
+   "secteur": "Edition de logiciels applicatifs",
+   "effectif": "",
+   "ville": "Bordeaux",
+   "codePostal": "33000",
+   "lat": 44.8507,
+   "lng": -0.580856,
+   "potentiel": 1.7964351602499997,
+   "fort": false,
+   "metiers": [
+    "administration ventes",
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/83106615400046"
+  },
+  {
    "id": "LBB56209154600589",
    "siret": "56209154600589",
    "nom": "BOUYGUES IMMOBILIER",
@@ -18317,6 +19127,24 @@
     "secretaire de direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/56209154600589"
+  },
+  {
+   "id": "LBB31818648300075",
+   "siret": "31818648300075",
+   "nom": "FLUOROTECHNIQUE",
+   "enseigne": "",
+   "secteur": "Traitement et revêtement des métaux",
+   "effectif": "10 à 19 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8499,
+   "lng": -0.68775,
+   "potentiel": 1.779781744,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/31818648300075"
   },
   {
    "id": "LBB53818968900010",
@@ -18371,6 +19199,24 @@
     "assistant direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/91928461200026"
+  },
+  {
+   "id": "LBB38374054500025",
+   "siret": "38374054500025",
+   "nom": "NEXTEAM MERIGNAC MACHINING",
+   "enseigne": "",
+   "secteur": "Mécanique industrielle",
+   "effectif": "50 à 99 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.846,
+   "lng": -0.68058,
+   "potentiel": 1.7651089236500002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38374054500025"
   },
   {
    "id": "LBB53131921800024",
@@ -18464,6 +19310,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/79288398500022"
   },
   {
+   "id": "LBB33280162000029",
+   "siret": "33280162000029",
+   "nom": "SOCIETE DE FABRICATION POUR LA STERILISA",
+   "enseigne": "",
+   "secteur": "Fabrication de matériel médico-chirurgical et dentaire",
+   "effectif": "20 à 49 salariés",
+   "ville": "Blanquefort",
+   "codePostal": "33290",
+   "lat": 44.9203,
+   "lng": -0.618197,
+   "potentiel": 1.7177580699000001,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/33280162000029"
+  },
+  {
    "id": "LBB93070678300055",
    "siret": "93070678300055",
    "nom": "L'AGENCE SHORT",
@@ -18532,7 +19396,8 @@
    "potentiel": 1.69753125815,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/53041483800058"
   },
@@ -18784,7 +19649,8 @@
    "potentiel": 1.5894566869999998,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/48522121200072"
   },
@@ -18879,6 +19745,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/48033096800037"
   },
   {
+   "id": "LBB49773891400041",
+   "siret": "49773891400041",
+   "nom": "TECHNIC-ACHAT",
+   "enseigne": "",
+   "secteur": "Métallurgie de l'aluminium",
+   "effectif": "10 à 19 salariés",
+   "ville": "Cestas",
+   "codePostal": "33610",
+   "lat": 44.733,
+   "lng": -0.758072,
+   "potentiel": 1.54681956715,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/49773891400041"
+  },
+  {
    "id": "LBB89271029400026",
    "siret": "89271029400026",
    "nom": "HOME",
@@ -18910,7 +19794,8 @@
    "potentiel": 1.53725245765,
    "fort": false,
    "metiers": [
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/84234770000028"
   },
@@ -18951,6 +19836,42 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40421870300027"
   },
   {
+   "id": "LBB40076803200031",
+   "siret": "40076803200031",
+   "nom": "ALASER",
+   "enseigne": "",
+   "secteur": "Découpage, emboutissage",
+   "effectif": "10 à 19 salariés",
+   "ville": "Canéjan",
+   "codePostal": "33610",
+   "lat": 44.7596,
+   "lng": -0.668721,
+   "potentiel": 1.49168040775,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40076803200031"
+  },
+  {
+   "id": "LBB50062035600021",
+   "siret": "50062035600021",
+   "nom": "AQUIDEP",
+   "enseigne": "",
+   "secteur": "Découpage, emboutissage",
+   "effectif": "10 à 19 salariés",
+   "ville": "Vayres",
+   "codePostal": "33870",
+   "lat": 44.8812,
+   "lng": -0.339363,
+   "potentiel": 1.4873451370000002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/50062035600021"
+  },
+  {
    "id": "LBB40094403900090",
    "siret": "40094403900090",
    "nom": "ALPA SYSTEMS INTERNATIONAL",
@@ -18985,6 +19906,24 @@
     "protection sociale"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/34106240402383"
+  },
+  {
+   "id": "LBB81840391700029",
+   "siret": "81840391700029",
+   "nom": "LISI AEROSPACE ADDITIVE MANUFACTURING",
+   "enseigne": "",
+   "secteur": "Construction aéronautique et spatiale",
+   "effectif": "10 à 19 salariés",
+   "ville": "Ayguemorte-les-Graves",
+   "codePostal": "33640",
+   "lat": 44.699,
+   "lng": -0.479644,
+   "potentiel": 1.4413004959000002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/81840391700029"
   },
   {
    "id": "LBB80041183700035",
@@ -19041,22 +19980,23 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/32535607900112"
   },
   {
-   "id": "LBB83106615400046",
-   "siret": "83106615400046",
-   "nom": "THEGREENSHOT FRANCE",
+   "id": "LBB82046596100044",
+   "siret": "82046596100044",
+   "nom": "JHH APPLICATIONS",
    "enseigne": "",
    "secteur": "Edition de logiciels applicatifs",
    "effectif": "",
    "ville": "Bordeaux",
-   "codePostal": "33000",
-   "lat": 44.8507,
-   "lng": -0.580856,
-   "potentiel": 1.40209621525,
+   "codePostal": "33300",
+   "lat": 44.854,
+   "lng": -0.568686,
+   "potentiel": 1.4059158891499999,
    "fort": false,
    "metiers": [
-    "administration ventes"
+    "administration ventes",
+    "temps partage"
    ],
-   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/83106615400046"
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/82046596100044"
   },
   {
    "id": "LBB37995065200022",
@@ -19186,6 +20126,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/82466946900010"
   },
   {
+   "id": "LBB98759817400017",
+   "siret": "98759817400017",
+   "nom": "PEGASUS AEROFRANCE",
+   "enseigne": "",
+   "secteur": "Mécanique industrielle",
+   "effectif": "",
+   "ville": "Martillac",
+   "codePostal": "33650",
+   "lat": 44.7064,
+   "lng": -0.583688,
+   "potentiel": 1.33125674435,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/98759817400017"
+  },
+  {
    "id": "LBB13000548117246",
    "siret": "13000548117246",
    "nom": "FRANCE TRAVAIL",
@@ -19202,6 +20160,24 @@
     "protection sociale"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/13000548117246"
+  },
+  {
+   "id": "LBB78882266600012",
+   "siret": "78882266600012",
+   "nom": "DORMECA AERO",
+   "enseigne": "DORMECA",
+   "secteur": "Mécanique industrielle",
+   "effectif": "10 à 19 salariés",
+   "ville": "Pessac",
+   "codePostal": "33600",
+   "lat": 44.7874,
+   "lng": -0.634079,
+   "potentiel": 1.3302528794000001,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/78882266600012"
   },
   {
    "id": "LBB42110670900783",
@@ -19274,6 +20250,42 @@
     "secretaire de direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/37963595600038"
+  },
+  {
+   "id": "LBB45331986500037",
+   "siret": "45331986500037",
+   "nom": "LUTEC",
+   "enseigne": "",
+   "secteur": "Mécanique industrielle",
+   "effectif": "20 à 49 salariés",
+   "ville": "Cestas",
+   "codePostal": "33610",
+   "lat": 44.7592,
+   "lng": -0.725685,
+   "potentiel": 1.2906661242000002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/45331986500037"
+  },
+  {
+   "id": "LBB40121657700031",
+   "siret": "40121657700031",
+   "nom": "D E C O R DEPOT CONTENEUR REPARATION",
+   "enseigne": "",
+   "secteur": "Réparation d'ouvrages en métaux",
+   "effectif": "",
+   "ville": "Bègles",
+   "codePostal": "33130",
+   "lat": 44.7995,
+   "lng": -0.543294,
+   "potentiel": 1.2890855923000002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/40121657700031"
   },
   {
    "id": "LBB30530311700108",
@@ -19420,6 +20432,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/41953359100022"
   },
   {
+   "id": "LBB90099899800026",
+   "siret": "90099899800026",
+   "nom": "PROMETAL POLISSAGE",
+   "enseigne": "",
+   "secteur": "Traitement et revêtement des métaux",
+   "effectif": "",
+   "ville": "Saint-Jean-d'Illac",
+   "codePostal": "33127",
+   "lat": 44.8083,
+   "lng": -0.745896,
+   "potentiel": 1.1950078400000002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/90099899800026"
+  },
+  {
    "id": "LBB18009235500064",
    "siret": "18009235500064",
    "nom": "CNPF SERVICES GENERAUX",
@@ -19472,6 +20502,24 @@
     "secretaire de direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/30509576200020"
+  },
+  {
+   "id": "LBB81522988500018",
+   "siret": "81522988500018",
+   "nom": "LABORATOIRE BIESSE",
+   "enseigne": "",
+   "secteur": "Fabrication de matériel médico-chirurgical et dentaire",
+   "effectif": "",
+   "ville": "Bordeaux",
+   "codePostal": "33100",
+   "lat": 44.846,
+   "lng": -0.557701,
+   "potentiel": 1.1477788798500002,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/81522988500018"
   },
   {
    "id": "LBB34106240403795",
@@ -19547,22 +20595,22 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38495688400330"
   },
   {
-   "id": "LBB82046596100044",
-   "siret": "82046596100044",
-   "nom": "JHH APPLICATIONS",
+   "id": "LBB53997382600016",
+   "siret": "53997382600016",
+   "nom": "TSM",
    "enseigne": "",
-   "secteur": "Edition de logiciels applicatifs",
-   "effectif": "",
-   "ville": "Bordeaux",
-   "codePostal": "33300",
-   "lat": 44.854,
-   "lng": -0.568686,
-   "potentiel": 1.0973005821500001,
+   "secteur": "Traitement et revêtement des métaux",
+   "effectif": "10 à 19 salariés",
+   "ville": "Cestas",
+   "codePostal": "33610",
+   "lat": 44.7625,
+   "lng": -0.724178,
+   "potentiel": 1.071887518,
    "fort": false,
    "metiers": [
-    "administration ventes"
+    "temps partage"
    ],
-   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/82046596100044"
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/53997382600016"
   },
   {
    "id": "LBB42149235600025",
@@ -19764,6 +20812,43 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38339829400025"
   },
   {
+   "id": "LBB44052677000027",
+   "siret": "44052677000027",
+   "nom": "INFOVAB",
+   "enseigne": "",
+   "secteur": "Edition de logiciels applicatifs",
+   "effectif": "10 à 19 salariés",
+   "ville": "Eysines",
+   "codePostal": "33320",
+   "lat": 44.8893,
+   "lng": -0.631285,
+   "potentiel": 0.92480534035,
+   "fort": false,
+   "metiers": [
+    "administration ventes",
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/44052677000027"
+  },
+  {
+   "id": "LBB97810747200018",
+   "siret": "97810747200018",
+   "nom": "ADMN USINAGE",
+   "enseigne": "",
+   "secteur": "Mécanique industrielle",
+   "effectif": "",
+   "ville": "Sadirac",
+   "codePostal": "33670",
+   "lat": 44.7771,
+   "lng": -0.424091,
+   "potentiel": 0.9077676961500001,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/97810747200018"
+  },
+  {
    "id": "LBB41135702300059",
    "siret": "41135702300059",
    "nom": "PROGEAS",
@@ -19872,6 +20957,24 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/89845172900021"
   },
   {
+   "id": "LBB38896383700058",
+   "siret": "38896383700058",
+   "nom": "ATELIERS DE GRAVURES SAINQUANTIN ET FILS",
+   "enseigne": "",
+   "secteur": "Traitement et revêtement des métaux",
+   "effectif": "6 à 9 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8551,
+   "lng": -0.671265,
+   "potentiel": 0.806114816,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38896383700058"
+  },
+  {
    "id": "LBB51427433100099",
    "siret": "51427433100099",
    "nom": "BASE",
@@ -19888,6 +20991,43 @@
     "administration ventes"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/51427433100099"
+  },
+  {
+   "id": "LBB85312436000019",
+   "siret": "85312436000019",
+   "nom": "PLUG'HEUR",
+   "enseigne": "",
+   "secteur": "Edition de logiciels applicatifs",
+   "effectif": "10 à 19 salariés",
+   "ville": "Bordeaux",
+   "codePostal": "33000",
+   "lat": 44.8379,
+   "lng": -0.596989,
+   "potentiel": 0.7684526201999999,
+   "fort": false,
+   "metiers": [
+    "administration ventes",
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/85312436000019"
+  },
+  {
+   "id": "LBB47989756300058",
+   "siret": "47989756300058",
+   "nom": "OXYMETAL SUD OUEST",
+   "enseigne": "",
+   "secteur": "Découpage, emboutissage",
+   "effectif": "20 à 49 salariés",
+   "ville": "Pompignac",
+   "codePostal": "33370",
+   "lat": 44.869,
+   "lng": -0.441629,
+   "potentiel": 0.76754456325,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/47989756300058"
   },
   {
    "id": "LBB83254276500025",
@@ -19908,22 +21048,22 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/83254276500025"
   },
   {
-   "id": "LBB44052677000027",
-   "siret": "44052677000027",
-   "nom": "INFOVAB",
+   "id": "LBB83327383200026",
+   "siret": "83327383200026",
+   "nom": "GRYP",
    "enseigne": "",
-   "secteur": "Edition de logiciels applicatifs",
-   "effectif": "10 à 19 salariés",
-   "ville": "Eysines",
-   "codePostal": "33320",
-   "lat": 44.8893,
-   "lng": -0.631285,
-   "potentiel": 0.72179953735,
+   "secteur": "Mécanique industrielle",
+   "effectif": "3 à 5 salariés",
+   "ville": "Bordeaux",
+   "codePostal": "33300",
+   "lat": 44.8799,
+   "lng": -0.552116,
+   "potentiel": 0.7045306740000001,
    "fort": false,
    "metiers": [
-    "administration ventes"
+    "temps partage"
    ],
-   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/44052677000027"
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/83327383200026"
   },
   {
    "id": "LBB84118687700020",
@@ -19962,22 +21102,22 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/75312246400021"
   },
   {
-   "id": "LBB85312436000019",
-   "siret": "85312436000019",
-   "nom": "PLUG'HEUR",
+   "id": "LBB49220381500047",
+   "siret": "49220381500047",
+   "nom": "VARO ENERGY FRANCE SAS",
    "enseigne": "",
-   "secteur": "Edition de logiciels applicatifs",
+   "secteur": "Commerce de gros (commerce interentreprises) de combustibles et de produits annexes",
    "effectif": "10 à 19 salariés",
-   "ville": "Bordeaux",
-   "codePostal": "33000",
-   "lat": 44.8379,
-   "lng": -0.596989,
-   "potentiel": 0.5997681042,
+   "ville": "Bruges",
+   "codePostal": "33520",
+   "lat": 44.8726,
+   "lng": -0.583928,
+   "potentiel": 0.5674339743000001,
    "fort": false,
    "metiers": [
-    "administration ventes"
+    "temps partage"
    ],
-   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/85312436000019"
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/49220381500047"
   },
   {
    "id": "LBB53959808600095",
@@ -20014,6 +21154,24 @@
     "gestionnaire ressources humaines"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/32286573400048"
+  },
+  {
+   "id": "LBB42067191900017",
+   "siret": "42067191900017",
+   "nom": "MICRO-SUD",
+   "enseigne": "",
+   "secteur": "Mécanique industrielle",
+   "effectif": "10 à 19 salariés",
+   "ville": "Mérignac",
+   "codePostal": "33700",
+   "lat": 44.8544,
+   "lng": -0.671148,
+   "potentiel": 0.54832320375,
+   "fort": false,
+   "metiers": [
+    "temps partage"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/42067191900017"
   }
  ]
 }
