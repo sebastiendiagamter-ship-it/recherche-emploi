@@ -400,24 +400,37 @@ const SITES_ALERTES = [
 const LIBELLES_A_IGNORER = /^(voir|postuler|consulter|d[ée]couvrir|se d[ée]sabonner|d[ée]sabonnement|g[ée]rer|modifier|param[eè]tres|afficher|plus d|toutes les|mon compte|connexion|t[ée]l[ée]charger|confidentialit|aide|contact|cliquez|ici$|en savoir|apply|view|see all|unsubscribe|manage)/i;
 async function alertesEmail() {
   const { ALERTES_EMAIL: user, ALERTES_MOT_DE_PASSE: pass } = process.env;
-  if (!user || !pass) { console.log('Alertes e-mail : boîte non configurée, source ignorée.'); return []; }
+  if (!user || !pass) { console.log('Alertes e-mail : boîte non configurée, source ignorée.'); diag['Alertes e-mail'] = 'boîte non configurée'; return []; }
+  const d = (diag['Alertes e-mail'] = []);
   const { ImapFlow } = await import('imapflow');
   const { simpleParser } = await import('mailparser');
   const hote = config.alertes?.serveur || (/@(gmail|googlemail)\./i.test(user) ? 'imap.gmail.com' : /@(outlook|hotmail|live)\./i.test(user) ? 'outlook.office365.com' : 'imap.mail.me.com');
   const client = new ImapFlow({ host: hote, port: 993, secure: true, auth: { user, pass }, logger: false });
   await client.connect();
+  d.push(`connexion ${hote} réussie`);
   const out = [];
+  const parSite = {};
+  const inconnus = new Set();
   const lock = await client.getMailboxLock('INBOX', { readOnly: true });
   try {
     const depuis = new Date(Date.now() - joursMax * 864e5);
     const uids = await client.search({ since: depuis }, { uid: true });
     console.log(`Alertes e-mail : ${uids.length} messages depuis le ${depuis.toISOString().slice(0, 10)}`);
+    d.push(`${uids.length} e-mails reçus depuis le ${depuis.toISOString().slice(0, 10)}`);
     for await (const msg of client.fetch(uids, { source: true, envelope: true }, { uid: true })) {
       const exp = (msg.envelope?.from || []).map((f) => f.address || '').join(' ').toLowerCase();
-      const site = SITES_ALERTES.find(([cle]) => exp.includes(cle));
-      if (!site) continue;
-      const mail = await simpleParser(msg.source);
+      let site = SITES_ALERTES.find(([cle]) => exp.includes(cle));
+      let mail = null;
+      if (!site) {
+        // E-mail transféré à la main : on reconnaît le site d'après les liens du message
+        mail = await simpleParser(msg.source);
+        const liens = [...String(mail.html || '').matchAll(/href="https?:\/\/([^/"]+)/gi)].map((m) => m[1].toLowerCase()).join(' ');
+        site = SITES_ALERTES.find(([cle]) => liens.includes(cle));
+        if (!site) { inconnus.add(exp.split('@')[1] || exp); continue; }
+      }
+      mail = mail || (await simpleParser(msg.source));
       const html = mail.html || '';
+      const avant = out.length;
       const lignesTexte = (mail.text || sansHtml(html)).split(/\n+/).map((x) => x.trim()).filter(Boolean);
       const vus = new Set();
       for (const m of html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
@@ -450,11 +463,14 @@ async function alertesEmail() {
           url: lien,
         });
       }
+      parSite[site[1]] = (parSite[site[1]] || 0) + (out.length - avant);
     }
   } finally {
     lock.release();
     await client.logout().catch(() => {});
   }
+  for (const [nom, n] of Object.entries(parSite)) d.push(`${nom} : ${n} annonces`);
+  if (inconnus.size) d.push(`expéditeurs non reconnus : ${[...inconnus].slice(0, 10).join(', ')}`);
   console.log(`Alertes e-mail : ${out.length} annonces extraites`);
   return out;
 }
