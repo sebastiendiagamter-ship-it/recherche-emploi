@@ -166,6 +166,8 @@ input[type=range]{padding:0;border:0;accent-color:var(--pri)}
 .desc li{margin:3px 0}
 .desc li::marker{color:var(--pri)}
 .desc .note{font-size:13.5px;color:var(--muted)}
+.carte .note{font-size:13.5px;color:var(--muted)}
+ul.sources{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
 .statuts{display:flex;gap:6px;flex-wrap:wrap}
 .statuts .chip.on{background:var(--pri);border-color:var(--pri)}
 .grille2{display:grid;gap:0 12px}
@@ -486,7 +488,7 @@ function vueOffres() {
   const majTxt = auto && META?.genere ? `Annonces récupérées automatiquement ${ilya(META.genere)} (${fmtDateHeure(META.genere)})` : 'Les annonces arrivent chaque matin';
   $('#vue').innerHTML = `
     <div class="entete">
-      <div><h1>Offres</h1><div class="sous">${esc(majTxt)} · cercle de <b>${S.zone.rayon} km</b> autour de ${esc(S.zone.adresse || 'chez vous')}${horsZone ? ` · ${horsZone} hors zone` : ''}</div></div>
+      <div><h1>Offres</h1><div class="sous">${esc(majTxt)}${auto ? ' · <a href="#reglages">détail des sources</a>' : ''} · cercle de <b>${S.zone.rayon} km</b> autour de ${esc(S.zone.adresse || 'chez vous')}${horsZone ? ` · ${horsZone} hors zone` : ''}</div></div>
       <button class="btn pri" data-act="ajouter">＋ Ajouter une offre</button>
     </div>
     ${ERREUR_OFFRES ? `<div class="bandeau warn">${esc(ERREUR_OFFRES)}</div>` : ''}
@@ -1175,6 +1177,36 @@ function vueBilan() {
 }
 
 /* ================= RÉGLAGES ================= */
+// Rapport du robot du matin (data/offres.json → etat) : dernier passage de chaque source
+function carteSourcesHTML() {
+  if (!META?.genere) return '';
+  const quand = `${ilya(META.genere)} (${fmtDateHeure(META.genere)})`;
+  const etat = META.etat || {};
+  const libelles = { 'EURES': 'EURES (France Travail et partenaires)', 'Choisir le Service Public': 'Choisir le Service Public', 'Jooble': 'Jooble', 'Alertes e-mail': 'Boîte d’alertes Gmail' };
+  const ligne = (nom) => {
+    const e = etat[nom];
+    if (!e) return '';
+    const det = Array.isArray(e.detail) ? e.detail : e.detail ? [e.detail] : [];
+    let txt;
+    if (e.erreur) txt = `⚠️ ${e.erreur}`;
+    else if (nom === 'Alertes e-mail') {
+      if (det[0] === 'boîte non configurée') txt = 'boîte non configurée';
+      else {
+        const lus = det.find((x) => /e-mails reçus/.test(x)) || '';
+        txt = `lue ${quand} · ${lus.replace(/ depuis.*/, '') || '0 e-mail'} sur 31 jours · ${e.offres} annonce${e.offres > 1 ? 's' : ''} extraite${e.offres > 1 ? 's' : ''}`;
+        const inc = det.find((x) => /non reconnus/.test(x));
+        if (inc) txt += ` · ${inc}`;
+      }
+    } else if (det[0] === 'clé absente') txt = 'clé absente';
+    else txt = `${e.offres} annonce${e.offres > 1 ? 's' : ''}`;
+    return `<li><b>${esc(libelles[nom] || nom)}</b> : ${esc(txt)}</li>`;
+  };
+  const lignes = Object.keys(libelles).map(ligne).join('');
+  return `<div class="carte" id="carteSources"><h2>Sources des annonces</h2>
+      <p class="note">Dernier passage du robot : <b>${esc(quand)}</b>. Il passe chaque matin vers 6 h.</p>
+      ${lignes ? `<ul class="sources">${lignes}</ul>` : ''}
+    </div>`;
+}
 function vueReglages() {
   const p = S.profil;
   $('#vue').innerHTML = `
@@ -1222,6 +1254,8 @@ function vueReglages() {
       <div id="carteZone"></div>
       <div class="cases" style="margin-top:8px"><label><input type="checkbox" id="sansLieu" ${S.zone.sansLieu ? 'checked' : ''}> Afficher aussi les offres sans lieu précis</label></div>
     </div>
+
+    ${carteSourcesHTML()}
 
     <div class="carte"><h2>Rythme</h2>
       <div class="grille2">
