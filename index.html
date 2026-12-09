@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ma recherche d'emploi</title>
+<meta name="theme-color" content="#1f5f8b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Emploi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --bg:#f5f4f0; --card:#fff; --ink:#1d2430; --muted:#667085; --line:#e4e2dc;
+  --pri:#1f5f8b; --pri-ink:#fff; --pri-soft:#e6eff6;
+  --ok:#2e7d4f; --ok-soft:#e5f3ea; --warn:#a35a14; --warn-soft:#fbefe2;
+  --bad:#b3261e; --bad-soft:#fbe9e7; --r:14px;
+  --shadow:0 1px 2px rgba(20,30,40,.06),0 2px 8px rgba(20,30,40,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;width:100%}
+textarea{resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri-soft);border-color:var(--pri)}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
+.hint{font-size:13.5px;color:var(--muted);margin:4px 0 0}
+a{color:var(--pri)}
+h1{font-size:24px;margin:4px 0 2px;letter-spacing:-.01em}
+h2{font-size:18px;margin:0 0 10px}
+h3{font-size:16px;margin:0}
+
+/* Navigation */
+.app{display:flex;min-height:100vh}
+nav.nav{position:fixed;left:0;right:0;bottom:0;z-index:500;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 7px;text-decoration:none;color:var(--muted);font-size:11.5px;font-weight:600;position:relative}
+nav.nav a svg{width:23px;height:23px}
+nav.nav a.on{color:var(--pri)}
+nav.nav .badge{position:absolute;top:4px;left:calc(50% + 7px);background:var(--bad);color:#fff;border-radius:9px;font-size:10.5px;padding:0 5px;line-height:16px;min-width:16px;text-align:center}
+nav .marque{display:none}
+main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(88px + env(safe-area-inset-bottom));max-width:1180px;margin:0 auto;width:100%}
+@media (min-width:900px){
+  nav.nav{position:sticky;top:0;height:100vh;flex-direction:column;width:224px;border-top:0;border-right:1px solid var(--line);padding:18px 12px;gap:4px}
+  nav .marque{display:block;font-weight:800;font-size:17px;padding:4px 10px 18px;color:var(--ink)}
+  nav .marque small{display:block;font-weight:500;font-size:12.5px;color:var(--muted)}
+  nav.nav a{flex:none;flex-direction:row;gap:10px;font-size:15px;padding:10px 12px;border-radius:10px}
+  nav.nav a.on{background:var(--pri-soft)}
+  nav.nav a svg{width:20px;height:20px}
+  nav.nav .badge{position:static;margin-left:auto}
+  main{padding:26px 30px 40px}
+}
+
+/* Éléments communs */
+.entete{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sous{color:var(--muted);font-size:14px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 13px;font-weight:600;font-size:14.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:#cfccc4}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.btn.bad{color:var(--bad)}
+.btn.mini{padding:6px 10px;font-size:13.5px}
+.btn[disabled]{opacity:.55;cursor:default}
+.carte{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip .n{opacity:.7;font-weight:500;margin-left:3px}
+.barre{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px;align-items:center}
+.barre input[type=search]{flex:1 1 200px;width:auto}
+.barre select{width:auto;flex:0 0 auto}
+.bandeau{border-radius:12px;padding:10px 13px;font-size:14.5px;margin-bottom:12px}
+.bandeau.info{background:var(--pri-soft);color:#17476a}
+.bandeau.warn{background:var(--warn-soft);color:var(--warn)}
+.vide{text-align:center;color:var(--muted);padding:34px 10px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.tag{font-size:12.5px;background:#f0efea;color:#4a5160;border-radius:6px;padding:2px 7px;font-weight:600}
+.tag.pri{background:var(--pri-soft);color:var(--pri)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)}
+
+/* Offres */
+.liste{display:grid;gap:10px}
+@media (min-width:1100px){.liste{grid-template-columns:1fr 1fr}}
+.offre{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:13px 14px;cursor:pointer;border:1px solid transparent}
+.offre:hover{border-color:var(--line)}
+.offre.ecartee{opacity:.6}
+.o-top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.o-meta{color:var(--muted);font-size:14px;margin-top:2px}
+.score{flex:0 0 auto;font-size:13px;font-weight:800;border-radius:8px;padding:3px 7px;background:#f0efea;color:#596070}
+.score.haut{background:var(--ok-soft);color:var(--ok)}
+.score.moyen{background:var(--pri-soft);color:var(--pri)}
+.o-actions{display:flex;gap:6px;margin-top:10px}
+.o-actions .btn{flex:1;justify-content:center}
+.btn.garde{background:#fff7e0;border-color:#f1dc9b;color:#8a6200}
+#carteOffres{height:62vh;min-height:360px;border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+#carteZone{height:330px;border-radius:12px;overflow:hidden;margin-top:10px}
+
+/* Candidatures */
+.kanban{display:grid;gap:12px}
+@media (min-width:900px){.kanban{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:899px){.col:not(.active){display:none}}
+.col h2{font-size:15px;display:flex;justify-content:space-between;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:4px 2px 8px}
+.cand{background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:12px;margin-bottom:9px;cursor:pointer;border-left:4px solid transparent}
+.cand.relance{border-left-color:var(--warn)}
+.cand.entretien{border-left-color:var(--pri)}
+.cand .o-meta{font-size:13.5px}
+
+/* Bilan */
+.tuiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+@media (min-width:700px){.tuiles{grid-template-columns:repeat(5,1fr)}}
+.tuile{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:13px}
+.tuile .v{font-size:28px;font-weight:800;line-height:1.1}
+.tuile .l{font-size:13.5px;color:var(--muted)}
+.tuile .d{font-size:12.5px;margin-top:3px;color:var(--muted)}
+.jauge{height:12px;background:#ecebe6;border-radius:8px;overflow:hidden;margin:10px 0 6px}
+.jauge>div{height:100%;background:var(--ok);border-radius:8px;transition:width .4s}
+.histo{display:flex;align-items:flex-end;gap:8px;height:130px;padding-top:8px}
+.histo .b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.histo .b i{display:block;width:100%;max-width:42px;background:var(--pri);border-radius:5px 5px 2px 2px;min-height:2px}
+.histo .b.cur i{background:var(--ok)}
+.histo .b span{font-size:11.5px;color:var(--muted)}
+.histo .b b{font-size:12px}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.ligne:first-of-type{border-top:0}
+.deux{display:grid;gap:14px}
+@media (min-width:900px){.deux{grid-template-columns:1fr 1fr}}
+
+/* Réglages */
+.reglages{max-width:760px}
+.cases{display:flex;flex-wrap:wrap;gap:6px 14px}
+.cases label{font-weight:500;display:flex;align-items:center;gap:6px;margin:4px 0;font-size:15px}
+.cases input{width:auto}
+.rangee{display:flex;gap:8px;align-items:center}
+.rangee>*{flex:1}
+.rangee .btn{flex:0 0 auto}
+input[type=range]{padding:0;border:0;accent-color:var(--pri)}
+.rayon{font-weight:800;color:var(--pri)}
+
+/* Fenêtre */
+#voile{position:fixed;inset:0;background:rgba(20,25,35,.42);z-index:1000;display:none;align-items:flex-end;justify-content:center}
+#voile.ouvert{display:flex}
+.fenetre{background:var(--bg);width:100%;max-width:820px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+@media (min-width:900px){#voile{align-items:center}.fenetre{border-radius:18px;max-height:90vh;padding:22px 24px 26px}}
+.f-entete{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px;position:sticky;top:-16px;background:var(--bg);padding:6px 0 8px;z-index:2}
+.f-entete h2{font-size:19px;margin:0}
+.fermer{border:0;background:#e9e7e1;border-radius:50%;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer;flex:0 0 auto}
+.desc{white-space:pre-line;font-size:15px;background:#fff;border-radius:12px;padding:13px;max-height:none}
+.statuts{display:flex;gap:6px;flex-wrap:wrap}
+.statuts .chip.on{background:var(--pri);border-color:var(--pri)}
+.grille2{display:grid;gap:0 12px}
+@media (min-width:600px){.grille2{grid-template-columns:1fr 1fr}}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.section{background:#fff;border-radius:14px;padding:14px;margin-top:12px}
+.section h3{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#1d2430;color:#fff;padding:10px 16px;border-radius:12px;font-size:14.5px;opacity:0;pointer-events:none;transition:.25s;z-index:2000;max-width:92vw;text-align:center}
+#toast.vu{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (min-width:900px){#toast{bottom:28px}}
+.sync{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.pastille{width:8px;height:8px;border-radius:50%;background:#c9c6be;display:inline-block}
+.pastille.ok{background:var(--ok)}.pastille.err{background:var(--bad)}.pastille.cours{background:var(--warn)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:t .7s linear infinite}
+@keyframes t{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" id="nav">
+    <div class="marque">Ma recherche d'emploi<small id="syncNav"></small></div>
+    <a href="#offres" data-vue="offres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Offres</span><span class="badge" id="bOffres" hidden></span></a>
+    <a href="#candidatures" data-vue="candidatures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg><span>Candidatures</span><span class="badge" id="bCand" hidden></span></a>
+    <a href="#bilan" data-vue="bilan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Bilan</span></a>
+    <a href="#reglages" data-vue="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></a>
+  </nav>
+  <main id="vue"></main>
+</div>
+<div id="voile"><div class="fenetre" id="fenetre"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Ma recherche d'emploi — appli web (iPhone + PC)
+   Données personnelles : sur l'appareil (localStorage),
+   synchronisées chiffrées via un Gist GitHub privé si activé.
+   ========================================================= */
+
+const CLE_ETAT = 'rechercheEmploi.v1';
+const CLE_APPAREIL = 'rechercheEmploi.appareil';
+const FICHIER_GIST = 'recherche-emploi-claire.json';
+const CENTRE_DEFAUT = { lat: 44.7286, lng: -0.6003, adresse: 'Léognan (centre)' };
+
+const STATUTS = {
+  a_envoyer: 'À envoyer',
+  envoyee: 'Envoyée',
+  entretien: 'Entretien',
+  positive: 'Réponse positive',
+  negative: 'Refus / sans suite',
+};
+const COLONNES = [
+  { id: 'a_envoyer', titre: 'À envoyer', statuts: ['a_envoyer'] },
+  { id: 'envoyee', titre: 'Envoyées', statuts: ['envoyee'] },
+  { id: 'entretien', titre: 'Entretiens', statuts: ['entretien'] },
+  { id: 'terminee', titre: 'Terminées', statuts: ['positive', 'negative'] },
+];
+const CONTRATS = { CDI: 'CDI', CDD: 'CDD', MIS: 'Intérim', SAI: 'Saisonnier', LIB: 'Libéral / indépendant', FRA: 'Franchise' };
+
+/* ---------- Outils ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const maintenant = () => new Date().toISOString();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const motsListe = (s) => String(s || '').split(/[,;\n]/).map((x) => norm(x.trim())).filter(Boolean);
+const jour = (d) => (d ? new Date(d) : new Date()).toISOString().slice(0, 10);
+const fmtDate = (d, opts = { day: 'numeric', month: 'short' }) => (d ? new Date(d).toLocaleDateString('fr-FR', opts) : '');
+const fmtDateHeure = (d) => (d ? new Date(d).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+function ilya(d) {
+  if (!d) return '';
+  const j = Math.floor((Date.now() - new Date(d)) / 864e5);
+  if (j <= 0) return "aujourd'hui";
+  if (j === 1) return 'hier';
+  if (j < 30) return `il y a ${j} j`;
+  return fmtDate(d);
+}
+function distanceKm(a, b) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+function debutSemaine(d = new Date()) {
+  const x = new Date(d); x.setHours(0, 0, 0, 0);
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return x;
+}
+let toastT;
+function toast(msg, ms = 2600) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('vu');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('vu'), ms);
+}
+
+/* ---------- État ---------- */
+function etatVierge() {
+  return {
+    version: 1,
+    maj: new Date(0).toISOString(),
+    majReglages: new Date(0).toISOString(),
+    profil: { prenom: 'Claire', motsCles: '', exclure: '', contrats: [], temps: 'tous', cv: '', atouts: '' },
+    zone: { ...CENTRE_DEFAUT, rayon: 25, sansLieu: false },
+    objectif: 5,
+    relanceJours: 7,
+    offres: {},        // tri : { [idOffre]: { etat: 'gardee'|'ecartee'|'', vue: ISO, m: ISO } }
+    candidatures: [],
+    journal: [],       // { t: 'vue'|'gardee'|'envoi'|'relance'|'entretien', id, d }
+    manuelles: [],     // offres ajoutées à la main (LinkedIn, Indeed…)
+  };
+}
+function charger(cle, defaut) {
+  try { const v = JSON.parse(localStorage.getItem(cle)); return v ? v : defaut(); } catch { return defaut(); }
+}
+let S = charger(CLE_ETAT, etatVierge);
+S = { ...etatVierge(), ...S, profil: { ...etatVierge().profil, ...S.profil }, zone: { ...etatVierge().zone, ...S.zone } };
+let D = charger(CLE_APPAREIL, () => ({ claudeCle: '', claudeModele: 'claude-sonnet-5-5', ghJeton: '', phrase: '', gistId: '', derniereSync: '' }));
+
+function enregistrer({ reglages = false, sync = true } = {}) {
+  S.maj = maintenant();
+  if (reglages) S.majReglages = S.maj;
+  try { localStorage.setItem(CLE_ETAT, JSON.stringify(S)); } catch (e) { toast('Stockage plein : exporte une sauvegarde.'); }
+  if (sync) planifierSync();
+  majBadges();
+}
+const enregistrerAppareil = () => localStorage.setItem(CLE_APPAREIL, JSON.stringify(D));
+
+function noter(t, id, d = maintenant()) {
+  const unique = t !== 'relance';
+  if (unique && S.journal.some((e) => e.t === t && e.id === id)) return;
+  S.journal.push({ t, id, d });
+}
+
+/* ---------- Offres ---------- */
+let OFFRES = [], META = null, ERREUR_OFFRES = '';
+async function chargerOffres() {
+  try {
+    const r = await fetch('data/offres.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    META = j; OFFRES = j.offres || []; ERREUR_OFFRES = '';
+  } catch (e) {
+    ERREUR_OFFRES = "Impossible de lire le fichier des offres (data/offres.json).";
+  }
+}
+function toutesOffres() {
+  const c = S.zone;
+  return [...OFFRES, ...S.manuelles.filter((o) => !o.supprime)].map((o) => {
+    const dist = o.lat && o.lng ? distanceKm(c, o) : null;
+    const x = { ...o, dist };
+    x.score = scorer(x);
+    return x;
+  });
+}
+function scorer(o) {
+  const t = norm(o.intitule + ' ' + (o.metier || '')), d = norm(o.description);
+  const mc = motsListe(S.profil.motsCles), ex = motsListe(S.profil.exclure);
+  if (ex.some((m) => t.includes(m))) return -1;
+  let s = 40;
+  if (mc.length) {
+    let hT = 0, hD = 0;
+    for (const m of mc) { if (t.includes(m)) hT++; else if (d.includes(m)) hD++; }
+    s += Math.min(35, hT * 25) + Math.min(10, hD * 5);
+    if (!hT && !hD) s -= 20;
+  } else s += 10;
+  if (S.profil.contrats.length) s += S.profil.contrats.includes(o.typeContrat) ? 10 : -15;
+  if (S.profil.temps !== 'tous') {
+    const tp = norm(o.dureeTravail), plein = tp.includes('plein'), partiel = tp.includes('partiel');
+    if ((S.profil.temps === 'plein' && plein) || (S.profil.temps === 'partiel' && partiel)) s += 5;
+    else if (plein || partiel) s -= 10;
+  }
+  if (o.dist != null) { if (o.dist < 10) s += 10; else if (o.dist < 20) s += 5; }
+  if ((Date.now() - new Date(o.dateCreation)) / 864e5 < 3) s += 5;
+  return Math.max(0, Math.min(100, Math.round(s)));
+}
+const dansZone = (o) => (o.dist == null ? S.zone.sansLieu : o.dist <= S.zone.rayon);
+const etatOffre = (id) => S.offres[id]?.etat || '';
+const candidaturesActives = () => S.candidatures.filter((c) => !c.supprime);
+const candPourOffre = (id) => candidaturesActives().find((c) => c.offreId === id);
+function trouverOffre(id) {
+  return toutesOffres().find((o) => o.id === id) || candidaturesActives().find((c) => c.offreId === id)?.offre;
+}
+function marquerVue(id) {
+  const x = S.offres[id] || {};
+  if (!x.vue) { S.offres[id] = { ...x, vue: maintenant(), m: maintenant() }; noter('vue', id); enregistrer(); }
+}
+function trier(id, etat) {
+  const x = S.offres[id] || {};
+  const nouvel = x.etat === etat ? '' : etat;
+  S.offres[id] = { ...x, etat: nouvel, vue: x.vue || maintenant(), m: maintenant() };
+  if (!x.vue) noter('vue', id);
+  if (nouvel === 'gardee') noter('gardee', id);
+  enregistrer();
+}
+
+/* ---------- Relances ---------- */
+function derniereAction(c) {
+  const r = (c.relances || []).slice(-1)[0];
+  return r && r > (c.dateEnvoi || '') ? r : c.dateEnvoi;
+}
+function aRelancer(c) {
+  if (c.statut !== 'envoyee' || !c.dateEnvoi) return false;
+  return (Date.now() - new Date(derniereAction(c))) / 864e5 >= (S.relanceJours || 7);
+}
+
+/* ---------- Navigation ---------- */
+let vueCourante = 'offres';
+const filtres = { liste: 'atrier', q: '', tri: 'score', contrat: '', mode: 'liste', colonne: 'a_envoyer' };
+let carteOffres = null, carteZone = null;
+
+function router() {
+  const v = (location.hash || '#offres').slice(1);
+  vueCourante = ['offres', 'candidatures', 'bilan', 'reglages'].includes(v) ? v : 'offres';
+  document.querySelectorAll('nav.nav a').forEach((a) => a.classList.toggle('on', a.dataset.vue === vueCourante));
+  rendre();
+  window.scrollTo(0, 0);
+}
+function rendre() {
+  if (carteOffres) { carteOffres.remove(); carteOffres = null; }
+  if (carteZone) { carteZone.remove(); carteZone = null; }
+  ({ offres: vueOffres, candidatures: vueCandidatures, bilan: vueBilan, reglages: vueReglages })[vueCourante]();
+  majBadges();
+}
+function majBadges() {
+  const n = toutesOffres().filter((o) => o.score >= 0 && dansZone(o) && !etatOffre(o.id) && !S.offres[o.id]?.vue).length;
+  const b = $('#bOffres'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
+  const r = candidaturesActives().filter(aRelancer).length;
+  const b2 = $('#bCand'); b2.hidden = !r; b2.textContent = r;
+}
+
+/* ================= VUE OFFRES ================= */
+function vueOffres() {
+  const tout = toutesOffres().filter((o) => o.score >= 0);
+  const zone = tout.filter(dansZone);
+  const horsZone = tout.length - zone.length;
+  const cpt = {
+    atrier: zone.filter((o) => !etatOffre(o.id)).length,
+    gardee: zone.filter((o) => etatOffre(o.id) === 'gardee').length,
+    ecartee: zone.filter((o) => etatOffre(o.id) === 'ecartee').length,
+    toutes: zone.length,
+  };
+  let l = zone.filter((o) => filtres.liste === 'toutes' || (filtres.liste === 'atrier' ? !etatOffre(o.id) : etatOffre(o.id) === filtres.liste));
+  if (filtres.contrat) l = l.filter((o) => o.typeContrat === filtres.contrat);
+  if (filtres.q) { const q = motsListe(filtres.q.replace(/\s+/g, ',')); l = l.filter((o) => { const t = norm([o.intitule, o.entreprise, o.lieu, o.description].join(' ')); return q.every((m) => t.includes(m)); }); }
+  const tri = { score: (a, b) => b.score - a.score || (b.dateCreation || '').localeCompare(a.dateCreation || ''), date: (a, b) => (b.dateCreation || '').localeCompare(a.dateCreation || ''), distance: (a, b) => (a.dist ?? 999) - (b.dist ?? 999) }[filtres.tri];
+  l.sort(tri);
+
+  const contratsDispo = [...new Set(zone.map((o) => o.typeContrat).filter(Boolean))];
+  const majTxt = META?.genere ? `Mises à jour ${ilya(META.genere)} (${fmtDateHeure(META.genere)})` : '';
+  $('#vue').innerHTML = `
+    <div class="entete">
+      <div><h1>Offres</h1><div class="sous">${esc(majTxt)} · cercle de <b>${S.zone.rayon} km</b> autour de ${esc(S.zone.adresse || 'chez vous')}${horsZone ? ` · ${horsZone} hors zone` : ''}</div></div>
+      <button class="btn" data-act="ajouter">＋ Ajouter une offre</button>
+    </div>
+    ${ERREUR_OFFRES ? `<div class="bandeau warn">${esc(ERREUR_OFFRES)}</div>` : ''}
+    ${META?.exemple ? `<div class="bandeau info">Ce sont des <b>offres d'exemple</b> pour essayer l'appli. Les vraies offres France Travail arriveront dès que la récupération automatique sera branchée (voir le guide d'installation).</div>` : META?.demo ? `<div class="bandeau info">Métier pas encore renseigné : l'appli affiche toutes les offres publiées hier en Gironde. Renseigne le métier dans <code>config.json</code> pour des offres ciblées.</div>` : ''}
+    <div class="chips">
+      ${[['atrier', 'À trier'], ['gardee', '★ Gardées'], ['ecartee', 'Écartées'], ['toutes', 'Toutes']].map(([k, t]) => `<button class="chip ${filtres.liste === k ? 'on' : ''}" data-act="liste" data-v="${k}">${t}<span class="n">${cpt[k]}</span></button>`).join('')}
+    </div>
+    <div class="barre">
+      <input type="search" id="q" placeholder="Rechercher (poste, entreprise, ville…)" value="${esc(filtres.q)}">
+      <select id="tri"><option value="score">Plus pertinentes</option><option value="date">Plus récentes</option><option value="distance">Plus proches</option></select>
+      <select id="contrat"><option value="">Tous contrats</option>${contratsDispo.map((c) => `<option value="${esc(c)}">${esc(CONTRATS[c] || c)}</option>`).join('')}</select>
+      <button class="btn" data-act="mode">${filtres.mode === 'liste' ? '🗺 Carte' : '☰ Liste'}</button>
+    </div>
+    ${filtres.mode === 'carte' ? '<div id="carteOffres"></div>' : `<div class="liste">${l.length ? l.map(carteOffreHTML).join('') : `<div class="vide">${filtres.liste === 'atrier' && cpt.toutes ? 'Tout est trié 👍<br>Les nouvelles offres arrivent chaque matin.' : 'Aucune offre ici pour le moment.'}</div>`}</div>`}
+  `;
+  $('#tri').value = filtres.tri; $('#contrat').value = filtres.contrat;
+  $('#q').addEventListener('input', (e) => { filtres.q = e.target.value; clearTimeout(window._qT); window._qT = setTimeout(() => { const pos = e.target.selectionStart; vueOffres(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }, 250); });
+  $('#tri').addEventListener('change', (e) => { filtres.tri = e.target.value; vueOffres(); });
+  $('#contrat').addEventListener('change', (e) => { filtres.contrat = e.target.value; vueOffres(); });
+  if (filtres.mode === 'carte') dessinerCarteOffres(l);
+}
+function classeScore(s) { return s >= 70 ? 'haut' : s >= 45 ? 'moyen' : ''; }
+function carteOffreHTML(o) {
+  const e = etatOffre(o.id), c = candPourOffre(o.id), vue = S.offres[o.id]?.vue;
+  return `<article class="offre ${e === 'ecartee' ? 'ecartee' : ''}" data-act="ouvrir" data-id="${esc(o.id)}">
+    <div class="o-top"><h3>${!vue ? '<span title="Nouvelle" style="color:var(--pri)">● </span>' : ''}${esc(o.intitule)}</h3><span class="score ${classeScore(o.score)}" title="Pertinence">${o.score}</span></div>
+    <div class="o-meta">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${o.dist != null ? ` · ${Math.round(o.dist)} km` : ''}</div>
+    <div class="tags">${o.typeContrat ? `<span class="tag pri">${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}<span class="tag">${esc(ilya(o.dateCreation))}</span>${o.source === 'Ajout manuel' ? '<span class="tag">Ajout manuel</span>' : ''}${c ? `<span class="tag ok">Candidature : ${esc(STATUTS[c.statut])}</span>` : ''}</div>
+    <div class="o-actions">
+      <button class="btn mini ${e === 'gardee' ? 'garde' : ''}" data-act="garder" data-id="${esc(o.id)}">${e === 'gardee' ? '★ Gardée' : '☆ Garder'}</button>
+      <button class="btn mini" data-act="ecarter" data-id="${esc(o.id)}">${e === 'ecartee' ? 'Remettre' : 'Écarter'}</button>
+    </div>
+  </article>`;
+}
+const lieuCourt = (l) => String(l || '').replace(/^\d{2,3}\s*-\s*/, '').toLowerCase().replace(/(^|[\s-])\S/g, (m) => m.toUpperCase()) || 'Lieu non précisé';
+
+function dessinerCarteOffres(l) {
+  carteOffres = L.map('carteOffres').setView([S.zone.lat, S.zone.lng], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(carteOffres);
+  const cercle = L.circle([S.zone.lat, S.zone.lng], { radius: S.zone.rayon * 1000, color: '#1f5f8b', weight: 2, fillOpacity: 0.06 }).addTo(carteOffres);
+  L.circleMarker([S.zone.lat, S.zone.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#b3261e', fillOpacity: 1 }).addTo(carteOffres).bindTooltip('Domicile');
+  for (const o of l.filter((x) => x.lat)) {
+    const coul = o.score >= 70 ? '#2e7d4f' : o.score >= 45 ? '#1f5f8b' : '#8a8f99';
+    const bulle = document.createElement('div');
+    bulle.innerHTML = `<b>${esc(o.intitule)}</b><br>${esc(o.entreprise)} · ${esc(lieuCourt(o.lieu))}<br><button class="btn mini pri" style="margin-top:6px">Voir l'offre</button>`;
+    bulle.querySelector('button').addEventListener('click', () => ouvrirOffre(o.id));
+    L.circleMarker([o.lat, o.lng], { radius: 8, color: '#fff', weight: 1.5, fillColor: coul, fillOpacity: 0.9 })
+      .addTo(carteOffres)
+      .bindPopup(bulle);
+  }
+  carteOffres.fitBounds(cercle.getBounds(), { padding: [10, 10] });
+}
+
+/* ----- Détail d'une offre ----- */
+function ouvrirOffre(id) {
+  const o = trouverOffre(id);
+  if (!o) return toast("Cette offre n'est plus disponible.");
+  marquerVue(id);
+  const e = etatOffre(id), c = candPourOffre(id);
+  const dist = o.lat ? Math.round(distanceKm(S.zone, o)) : null;
+  ouvrir(`
+    <div class="f-entete"><div><h2>${esc(o.intitule)}</h2><div class="sous">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${dist != null ? ` · ${dist} km` : ''}</div></div><button class="fermer" data-act="fermer" aria-label="Fermer">×</button></div>
+    <div class="tags">${o.typeContratLibelle || o.typeContrat ? `<span class="tag pri">${esc(o.typeContratLibelle || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}${o.salaire ? `<span class="tag">💶 ${esc(o.salaire)}</span>` : ''}${o.experience ? `<span class="tag">${esc(o.experience)}</span>` : ''}<span class="tag">Publiée ${esc(ilya(o.dateCreation))}</span><span class="tag">${esc(o.source || '')}</span></div>
+    <div class="actions" style="margin:14px 0">
+      ${o.url ? `<a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">Voir l'offre d'origine ↗</a>` : ''}
+      ${c ? `<button class="btn pri" data-act="ouvrirCand" data-id="${esc(c.id)}">Ma candidature (${esc(STATUTS[c.statut])})</button>` : `<button class="btn pri" data-act="postuler" data-id="${esc(id)}">✍️ Je postule : préparer ma candidature</button>`}
+      <button class="btn ${e === 'gardee' ? 'garde' : ''}" data-act="garder" data-id="${esc(id)}" data-reouvrir="1">${e === 'gardee' ? '★ Gardée' : '☆ Garder'}</button>
+      <button class="btn" data-act="ecarter" data-id="${esc(id)}" data-fermer="1">${e === 'ecartee' ? 'Remettre' : 'Écarter'}</button>
+    </div>
+    <div class="desc">${esc(o.description || 'Pas de description.')}</div>
+    ${o.entrepriseDescription ? `<div class="section"><h3>L'entreprise</h3><div class="sous" style="white-space:pre-line">${esc(o.entrepriseDescription)}</div></div>` : ''}
+  `);
+}
+
+/* ----- Ajout manuel ----- */
+function ouvrirAjout() {
+  ouvrir(`
+    <div class="f-entete"><div><h2>Ajouter une offre</h2><div class="sous">Pour une offre vue sur LinkedIn, Indeed, Welcome to the Jungle, le site d'une entreprise…</div></div><button class="fermer" data-act="fermer">×</button></div>
+    <label>Lien de l'offre</label><input id="mUrl" type="url" placeholder="https://…">
+    <div class="grille2">
+      <div><label>Intitulé du poste *</label><input id="mTitre"></div>
+      <div><label>Entreprise</label><input id="mEnt"></div>
+      <div><label>Ville</label><input id="mVille" placeholder="ex. Pessac"></div>
+      <div><label>Contrat</label><select id="mContrat"><option value="">—</option>${Object.entries(CONTRATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+    </div>
+    <label>Texte de l'offre</label><textarea id="mDesc" rows="8" placeholder="Copie-colle ici le texte de l'annonce : il servira à rédiger la lettre de motivation."></textarea>
+    <div class="actions"><button class="btn pri" data-act="enregistrerAjout">Ajouter</button></div>
+  `);
+}
+async function geocoder(q) {
+  const urls = [`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&limit=1`, `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=1`];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u); if (!r.ok) continue;
+      const f = (await r.json()).features?.[0];
+      if (f) return { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], libelle: f.properties.label };
+    } catch { /* essai suivant */ }
+  }
+  return null;
+}
+async function enregistrerAjout() {
+  const titre = $('#mTitre').value.trim();
+  if (!titre) return toast("Indique au moins l'intitulé du poste.");
+  const ville = $('#mVille').value.trim();
+  const g = ville ? await geocoder(ville) : null;
+  const o = {
+    id: 'M' + uid(), source: 'Ajout manuel', intitule: titre, entreprise: $('#mEnt').value.trim(),
+    description: $('#mDesc').value.trim(), lieu: ville, lat: g?.lat || null, lng: g?.lng || null,
+    typeContrat: $('#mContrat').value, url: $('#mUrl').value.trim(), dateCreation: maintenant(), maj: maintenant(),
+  };
+  S.manuelles.push(o);
+  S.offres[o.id] = { etat: 'gardee', vue: maintenant(), m: maintenant() };
+  noter('vue', o.id); noter('gardee', o.id);
+  enregistrer(); fermer();
+  if (!g && ville) toast('Offre ajoutée (ville non trouvée sur la carte).'); else toast('Offre ajoutée dans « Gardées ».');
+  filtres.liste = 'gardee'; rendre();
+}
+
+/* ================= CANDIDATURES ================= */
+function creerCandidature(idOffre) {
+  const o = trouverOffre(idOffre);
+  if (!o) return;
+  const { dist, score, ...instantane } = o;
+  const c = { id: 'C' + uid(), offreId: idOffre, offre: instantane, statut: 'a_envoyer', creee: maintenant(), maj: maintenant(), dateEnvoi: '', relances: [], dateEntretien: '', notes: '', lettre: '', preparation: '' };
+  S.candidatures.push(c);
+  const x = S.offres[idOffre] || {};
+  S.offres[idOffre] = { ...x, etat: 'gardee', vue: x.vue || maintenant(), m: maintenant() };
+  noter('gardee', idOffre);
+  enregistrer();
+  ouvrirCandidature(c.id);
+}
+function vueCandidatures() {
+  const cs = candidaturesActives();
+  const parCol = Object.fromEntries(COLONNES.map((k) => [k.id, cs.filter((c) => k.statuts.includes(c.statut)).sort((a, b) => (b.maj || '').localeCompare(a.maj || ''))]));
+  const relances = cs.filter(aRelancer);
+  $('#vue').innerHTML = `
+    <div class="entete"><div><h1>Candidatures</h1><div class="sous">${cs.length} au total · ${parCol.envoyee.length} en attente de réponse</div></div></div>
+    ${relances.length ? `<div class="bandeau warn">⏰ ${relances.length === 1 ? '1 candidature à relancer' : relances.length + ' candidatures à relancer'} (envoyées depuis plus de ${S.relanceJours} jours sans nouvelle).</div>` : ''}
+    <div class="chips" id="chipsCol" style="margin-bottom:10px">${COLONNES.map((k) => `<button class="chip ${filtres.colonne === k.id ? 'on' : ''}" data-act="colonne" data-v="${k.id}">${k.titre}<span class="n">${parCol[k.id].length}</span></button>`).join('')}</div>
+    <div class="kanban">
+      ${COLONNES.map((k) => `<section class="col ${filtres.colonne === k.id ? 'active' : ''}"><h2><span>${k.titre}</span><span>${parCol[k.id].length}</span></h2>
+        ${parCol[k.id].map(carteCandHTML).join('') || `<div class="vide" style="padding:18px 6px;font-size:14px">${k.id === 'a_envoyer' ? 'Depuis une offre, appuie sur « Je postule ».' : '—'}</div>`}
+      </section>`).join('')}
+    </div>`;
+  if (window.matchMedia('(min-width:900px)').matches) $('#chipsCol').style.display = 'none';
+}
+function carteCandHTML(c) {
+  const o = c.offre || {}, rel = aRelancer(c);
+  let info = '';
+  if (c.statut === 'a_envoyer') info = `Créée ${ilya(c.creee)}${c.lettre ? ' · lettre prête' : ''}`;
+  else if (c.statut === 'envoyee') info = `Envoyée ${ilya(c.dateEnvoi)}${(c.relances || []).length ? ` · relancée ${ilya(derniereAction(c))}` : ''}`;
+  else if (c.statut === 'entretien') info = c.dateEntretien ? `Entretien ${fmtDateHeure(c.dateEntretien)}` : 'Date d’entretien à saisir';
+  else info = STATUTS[c.statut];
+  return `<div class="cand ${rel ? 'relance' : ''} ${c.statut === 'entretien' ? 'entretien' : ''}" data-act="ouvrirCand" data-id="${esc(c.id)}">
+    <h3 style="font-size:15px">${esc(o.intitule)}</h3>
+    <div class="o-meta">${esc(o.entreprise || '')}${o.lieu ? ' · ' + esc(lieuCourt(o.lieu)) : ''}</div>
+    <div class="tags">${rel ? '<span class="tag warn">À relancer</span>' : ''}<span class="tag">${esc(info)}</span>${c.statut === 'positive' ? '<span class="tag ok">🎉</span>' : ''}</div>
+  </div>`;
+}
+function trouverCand(id) { return S.candidatures.find((c) => c.id === id); }
+function ouvrirCandidature(id) {
+  const c = trouverCand(id); if (!c) return;
+  const o = c.offre || {};
+  const modeClaude = D.claudeCle ? 'Rédiger avec Claude' : 'Préparer dans Claude';
+  ouvrir(`
+    <div class="f-entete"><div><h2>${esc(o.intitule)}</h2><div class="sous">${esc(o.entreprise || '')}${o.lieu ? ' · ' + esc(lieuCourt(o.lieu)) : ''}</div></div><button class="fermer" data-act="fermer">×</button></div>
+    <div class="actions" style="margin-top:0">
+      ${o.url ? `<a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">Page de l'offre / postuler ↗</a>` : ''}
+      <button class="btn" data-act="voirOffre" data-id="${esc(c.offreId)}">Relire l'annonce</button>
+    </div>
+    <div class="section">
+      <h3>Où en est-on ?</h3>
+      <div class="statuts">${Object.entries(STATUTS).map(([k, v]) => `<button class="chip ${c.statut === k ? 'on' : ''}" data-act="statut" data-id="${esc(c.id)}" data-v="${k}">${v}</button>`).join('')}</div>
+      <div class="grille2">
+        <div><label>Date d'envoi</label><input type="date" data-champ="dateEnvoi" value="${esc(c.dateEnvoi ? jour(c.dateEnvoi) : '')}"></div>
+        <div><label>Date de l'entretien</label><input type="datetime-local" data-champ="dateEntretien" value="${esc(c.dateEntretien || '')}"></div>
+      </div>
+      ${c.statut === 'envoyee' ? `<div class="actions" style="align-items:center"><button class="btn ${aRelancer(c) ? 'pri' : ''}" data-act="relancer" data-id="${esc(c.id)}">📞 J'ai relancé aujourd'hui</button><span class="sous">${(c.relances || []).length ? `${c.relances.length} relance(s), la dernière ${ilya(c.relances.slice(-1)[0])}` : aRelancer(c) ? 'Pas de nouvelles : c’est le bon moment pour relancer.' : `Relance conseillée à partir du ${fmtDate(new Date(new Date(c.dateEnvoi).getTime() + S.relanceJours * 864e5), { day: 'numeric', month: 'long' })}.`}</span></div>` : ''}
+    </div>
+    <div class="section">
+      <h3>Lettre de motivation <span class="sous" style="font-weight:500">${c.lettre ? 'à relire et ajuster' : ''}</span></h3>
+      <textarea rows="${c.lettre ? 16 : 5}" data-champ="lettre" placeholder="La lettre apparaîtra ici. Tu peux aussi l'écrire ou la coller directement.">${esc(c.lettre)}</textarea>
+      <div class="actions">
+        <button class="btn pri" data-act="claude" data-type="lettre" data-id="${esc(c.id)}">✨ ${modeClaude}</button>
+        <button class="btn" data-act="copier" data-champ="lettre">Copier</button>
+        <button class="btn" data-act="imprimer" data-id="${esc(c.id)}">Imprimer / PDF</button>
+      </div>
+      ${!S.profil.cv ? '<p class="hint">💡 Colle ton CV dans Réglages : la lettre sera bien plus personnalisée.</p>' : ''}
+    </div>
+    <div class="section">
+      <h3>Préparation de l'entretien</h3>
+      <textarea rows="${c.preparation ? 16 : 4}" data-champ="preparation" placeholder="Présentation de l'entreprise, questions probables et réponses, questions à poser…">${esc(c.preparation)}</textarea>
+      <div class="actions">
+        <button class="btn pri" data-act="claude" data-type="preparation" data-id="${esc(c.id)}">✨ ${D.claudeCle ? 'Préparer avec Claude' : 'Préparer dans Claude'}</button>
+        <button class="btn" data-act="copier" data-champ="preparation">Copier</button>
+      </div>
+    </div>
+    <div class="section">
+      <h3>Notes</h3>
+      <textarea rows="3" data-champ="notes" placeholder="Nom du recruteur, échange téléphonique, salaire évoqué…">${esc(c.notes)}</textarea>
+    </div>
+    <div class="actions" style="justify-content:space-between;margin-top:14px">
+      <span class="sous">Créée le ${fmtDate(c.creee, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+      <button class="btn bad mini" data-act="supprimerCand" data-id="${esc(c.id)}">Supprimer</button>
+    </div>
+  `);
+  const f = $('#fenetre');
+  f.dataset.cand = c.id;
+  f.querySelectorAll('[data-champ]').forEach((el) => {
+    if (el.tagName === 'BUTTON') return;
+    el.addEventListener(el.type === 'date' || el.type === 'datetime-local' ? 'change' : 'input', () => {
+      const v = el.value;
+      if (el.dataset.champ === 'dateEnvoi') {
+        c.dateEnvoi = v ? new Date(v + 'T12:00:00').toISOString() : '';
+        const ev = S.journal.find((x) => x.t === 'envoi' && x.id === c.id);
+        if (ev && c.dateEnvoi) ev.d = c.dateEnvoi;
+        if (c.dateEnvoi && c.statut === 'a_envoyer') changerStatut(c, 'envoyee', false);
+      }
+      else c[el.dataset.champ] = v;
+      if (el.dataset.champ === 'dateEntretien' && v && c.statut !== 'entretien' && c.statut !== 'positive' && c.statut !== 'negative') { changerStatut(c, 'entretien', false); }
+      c.maj = maintenant();
+      clearTimeout(window._candT); window._candT = setTimeout(() => enregistrer(), 600);
+    });
+  });
+}
+function changerStatut(c, statut, rafraichir = true) {
+  c.statut = statut; c.maj = maintenant();
+  if (statut === 'envoyee') { if (!c.dateEnvoi) c.dateEnvoi = maintenant(); noter('envoi', c.id, c.dateEnvoi); }
+  if (statut === 'entretien') { if (!c.dateEnvoi) { c.dateEnvoi = maintenant(); noter('envoi', c.id); } noter('entretien', c.id); }
+  enregistrer();
+  if (rafraichir) { ouvrirCandidature(c.id); if (vueCourante === 'candidatures') vueCandidatures(); }
+}
+
+/* ----- Claude : lettre et préparation d'entretien ----- */
+function promptPour(type, c) {
+  const o = c.offre || {}, p = S.profil, prenom = p.prenom || 'la candidate';
+  const offre = `INTITULÉ : ${o.intitule}\nENTREPRISE : ${o.entreprise || 'non précisée'}\nLIEU : ${lieuCourt(o.lieu)}\nCONTRAT : ${o.typeContratLibelle || o.typeContrat || 'non précisé'} ${o.dureeTravail ? '— ' + o.dureeTravail : ''}\n\nANNONCE :\n${o.description || '(texte non fourni)'}\n${o.entrepriseDescription ? '\nPRÉSENTATION DE L’ENTREPRISE DANS L’ANNONCE :\n' + o.entrepriseDescription : ''}${o.url ? '\nLIEN : ' + o.url : ''}`;
+  const cv = p.cv ? `\n\nCV DE ${prenom.toUpperCase()} :\n${p.cv}` : `\n\n(CV non fourni : laisse des [crochets] là où il faut des éléments de parcours.)`;
+  const atouts = p.atouts ? `\n\nCE QUE ${prenom.toUpperCase()} VEUT METTRE EN AVANT :\n${p.atouts}` : '';
+  if (type === 'lettre') {
+    return `Tu aides ${prenom} à postuler à l'offre ci-dessous. Rédige une lettre de motivation en français, à la première personne, sobre et chaleureuse, de 250 à 350 mots.
+
+Règles :
+- Pas de coordonnées ni d'en-tête : commence par « Objet : … », puis « Madame, Monsieur, » puis le corps, puis une formule de politesse et le prénom « ${prenom} » à la fin.
+- Trois paragraphes : pourquoi cette entreprise et ce poste ; ce que j'apporte, avec 2 ou 3 exemples concrets tirés du CV qui répondent aux missions de l'annonce ; disponibilité et proposition d'entretien.
+- N'invente aucune expérience, diplôme ni chiffre : utilise uniquement le CV. S'il manque une information, mets-la entre [crochets] pour que je la complète.
+- Pas de formules creuses (« je me permets de », « dynamique et motivée ») ni de répétition de l'annonce mot pour mot.
+- Réponds uniquement avec la lettre, sans commentaire avant ou après.
+
+=== OFFRE ===
+${offre}${cv}${atouts}`;
+  }
+  return `Prépare ${prenom} à un entretien d'embauche pour l'offre ci-dessous. Réponds en français, de façon concise, avec ces parties et des titres simples (texte brut, sans tableau) :
+
+1. L'ENTREPRISE EN BREF — activité, taille, actualité, valeurs : ce que dit l'annonce, complété par ce que tu sais ou trouves sur elle. Signale clairement ce qui est à vérifier.
+2. LE POSTE EN 3 POINTS — ce que le recruteur cherche vraiment.
+3. 8 QUESTIONS PROBABLES — pour chacune, une piste de réponse courte appuyée sur le CV (sans rien inventer).
+4. LA QUESTION PIÈGE — comment présenter les points faibles ou les trous éventuels du parcours.
+5. 4 QUESTIONS À POSER AU RECRUTEUR.
+6. CHECK-LIST DE LA VEILLE — documents, trajet, tenue.
+
+=== OFFRE ===
+${offre}${cv}${atouts}`;
+}
+async function claude(type, id, bouton) {
+  const c = trouverCand(id); if (!c) return;
+  const prompt = promptPour(type, c);
+  if (!D.claudeCle) {
+    // Sans clé : on copie la consigne et on ouvre Claude (compte habituel)
+    if (navigator.clipboard) navigator.clipboard.writeText(prompt).catch(() => {});
+    const url = prompt.length < 6000 ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : 'https://claude.ai/new';
+    window.open(url, '_blank', 'noopener');
+    toast('Consigne copiée et Claude ouvert. Recopie ensuite la réponse ici.', 5000);
+    return;
+  }
+  const txt = bouton.innerHTML; bouton.disabled = true; bouton.innerHTML = '<span class="spin"></span> Rédaction…';
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': D.claudeCle, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: D.claudeModele || 'claude-sonnet-5-5', max_tokens: 2500, messages: [{ role: 'user', content: prompt }] }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error?.message || r.status);
+    const texte = (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+    if (c[type] && !confirm('Remplacer le texte actuel par la nouvelle version ?')) return;
+    c[type] = texte; c.maj = maintenant(); enregistrer();
+    ouvrirCandidature(c.id);
+    toast(type === 'lettre' ? 'Lettre rédigée : relis-la et complète les [crochets].' : 'Préparation prête.');
+  } catch (e) {
+    toast('Claude n’a pas répondu : ' + e.message, 5000);
+  } finally { bouton.disabled = false; bouton.innerHTML = txt; }
+}
+function imprimerLettre(c) {
+  const w = window.open('', '_blank');
+  if (!w) return toast('Autorise les fenêtres pour imprimer.');
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Lettre - ${esc(c.offre?.entreprise || c.offre?.intitule)}</title><style>body{font:12pt/1.55 Georgia,serif;max-width:16cm;margin:2.2cm auto;color:#111;white-space:pre-wrap}@page{margin:2cm}</style></head><body>${esc(c.lettre || '')}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
+  w.document.close();
+}
+
+/* ================= BILAN ================= */
+function vueBilan() {
+  const deb = debutSemaine(), fin = new Date(deb.getTime() + 7 * 864e5);
+  const debPrec = new Date(deb.getTime() - 7 * 864e5);
+  const compte = (t, a, b) => S.journal.filter((e) => e.t === t && new Date(e.d) >= a && new Date(e.d) < b).length;
+  const st = (a, b) => ({ vue: compte('vue', a, b), gardee: compte('gardee', a, b), envoi: compte('envoi', a, b), relance: compte('relance', a, b), entretien: compte('entretien', a, b) });
+  const cur = st(deb, fin), prec = st(debPrec, deb);
+  const obj = S.objectif || 5, pct = Math.min(100, Math.round((cur.envoi / obj) * 100));
+  const histo = [];
+  for (let i = 7; i >= 0; i--) { const a = new Date(deb.getTime() - i * 7 * 864e5), b = new Date(a.getTime() + 7 * 864e5); histo.push({ a, n: compte('envoi', a, b), cur: i === 0 }); }
+  const max = Math.max(obj, ...histo.map((h) => h.n), 1);
+  const ecart = (a, b) => (a === b ? '= sem. dernière' : a > b ? `▲ +${a - b} vs sem. dernière` : `▼ ${a - b} vs sem. dernière`);
+  const tuiles = [['vue', 'Offres consultées'], ['gardee', 'Offres gardées'], ['envoi', 'Candidatures envoyées'], ['relance', 'Relances'], ['entretien', 'Entretiens obtenus']];
+  const cs = candidaturesActives();
+  const relances = cs.filter(aRelancer);
+  const entretiens = cs.filter((c) => c.statut === 'entretien' && c.dateEntretien && new Date(c.dateEntretien) >= new Date(Date.now() - 864e5)).sort((a, b) => a.dateEntretien.localeCompare(b.dateEntretien));
+  const aEnvoyer = cs.filter((c) => c.statut === 'a_envoyer');
+  let message = '';
+  if (cur.envoi >= obj) message = 'Objectif de la semaine atteint. Bravo !';
+  else if (cur.envoi > 0) message = `Encore ${obj - cur.envoi} candidature${obj - cur.envoi > 1 ? 's' : ''} pour atteindre l’objectif de la semaine.`;
+  else message = aEnvoyer.length ? `${aEnvoyer.length} candidature${aEnvoyer.length > 1 ? 's' : ''} prête${aEnvoyer.length > 1 ? 's' : ''} à partir : c’est un bon début de semaine.` : 'Nouvelle semaine : on commence par trier les offres du jour.';
+  $('#vue').innerHTML = `
+    <div class="entete"><div><h1>Bilan de la semaine</h1><div class="sous">Du ${fmtDate(deb, { weekday: 'long', day: 'numeric', month: 'long' })} au ${fmtDate(new Date(fin.getTime() - 1), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div></div>
+    <div class="carte">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Candidatures envoyées : ${cur.envoi} / ${obj}</h2><span class="sous">objectif réglable dans Réglages</span></div>
+      <div class="jauge"><div style="width:${pct}%"></div></div>
+      <div class="sous">${esc(message)}</div>
+    </div>
+    <div class="tuiles">${tuiles.map(([k, l]) => `<div class="tuile"><div class="v">${cur[k]}</div><div class="l">${l}</div><div class="d">${ecart(cur[k], prec[k])}</div></div>`).join('')}</div>
+    <div class="deux">
+      <div class="carte"><h2>Candidatures envoyées par semaine</h2>
+        <div class="histo">${histo.map((h) => `<div class="b ${h.cur ? 'cur' : ''}"><b>${h.n || ''}</b><i style="height:${(h.n / max) * 100}%"></i><span>${fmtDate(h.a, { day: 'numeric', month: 'numeric' })}</span></div>`).join('')}</div>
+      </div>
+      <div class="carte"><h2>À faire</h2>
+        ${relances.map((c) => `<div class="ligne" data-act="ouvrirCand" data-id="${esc(c.id)}"><span>📞 Relancer <b>${esc(c.offre?.entreprise || c.offre?.intitule)}</b></span><span class="sous">envoyée ${ilya(c.dateEnvoi)}</span></div>`).join('')}
+        ${entretiens.map((c) => `<div class="ligne" data-act="ouvrirCand" data-id="${esc(c.id)}"><span>🗓 Entretien <b>${esc(c.offre?.entreprise || c.offre?.intitule)}</b></span><span class="sous">${fmtDateHeure(c.dateEntretien)}</span></div>`).join('')}
+        ${aEnvoyer.map((c) => `<div class="ligne" data-act="ouvrirCand" data-id="${esc(c.id)}"><span>✉️ Envoyer <b>${esc(c.offre?.intitule)}</b></span><span class="sous">${c.lettre ? 'lettre prête' : 'lettre à faire'}</span></div>`).join('')}
+        ${!relances.length && !entretiens.length && !aEnvoyer.length ? '<div class="vide" style="padding:16px">Rien en attente.</div>' : ''}
+      </div>
+    </div>`;
+}
+
+/* ================= RÉGLAGES ================= */
+function vueReglages() {
+  const p = S.profil;
+  $('#vue').innerHTML = `
+  <div class="reglages">
+    <div class="entete"><div><h1>Réglages</h1></div></div>
+
+    <div class="carte"><h2>Ma recherche</h2>
+      <label>Prénom</label><input data-p="prenom" value="${esc(p.prenom)}">
+      <label>Métiers et mots-clés recherchés</label><input data-p="motsCles" value="${esc(p.motsCles)}" placeholder="ex. assistante administrative, accueil, secrétariat">
+      <p class="hint">Séparés par des virgules. Servent à classer les offres par pertinence.</p>
+      <label>Mots à exclure</label><input data-p="exclure" value="${esc(p.exclure)}" placeholder="ex. alternance, stage, nuit">
+      <p class="hint">Les offres dont l'intitulé contient un de ces mots sont masquées.</p>
+      <label>Contrats souhaités</label>
+      <div class="cases">${Object.entries(CONTRATS).map(([k, v]) => `<label><input type="checkbox" data-contrat="${k}" ${p.contrats.includes(k) ? 'checked' : ''}> ${v}</label>`).join('')}</div>
+      <label>Temps de travail</label>
+      <select data-p="temps"><option value="tous">Indifférent</option><option value="plein">Temps plein</option><option value="partiel">Temps partiel</option></select>
+    </div>
+
+    <div class="carte"><h2>Zone de recherche</h2>
+      <p class="hint" style="margin-top:0">Le cercle part de votre domicile. Déplace le point sur la carte, ou tape une adresse, puis règle le rayon.</p>
+      <label>Adresse de départ</label>
+      <div class="rangee"><input id="adresse" value="${esc(S.zone.adresse || '')}" placeholder="ex. 12 rue …, Léognan"><button class="btn" data-act="centrer">Centrer</button><button class="btn" data-act="position" title="Ma position">📍</button></div>
+      <label>Rayon : <span class="rayon" id="rayonVal">${S.zone.rayon} km</span> <span class="sous" id="nbZone" style="font-weight:500"></span></label>
+      <input type="range" id="rayon" min="2" max="80" step="1" value="${S.zone.rayon}">
+      <div id="carteZone"></div>
+      <div class="cases" style="margin-top:8px"><label><input type="checkbox" id="sansLieu" ${S.zone.sansLieu ? 'checked' : ''}> Afficher aussi les offres sans lieu précis</label></div>
+    </div>
+
+    <div class="carte"><h2>Mon CV et mes atouts</h2>
+      <p class="hint" style="margin-top:0">Utilisés uniquement pour rédiger les lettres et préparer les entretiens. Ils restent sur cet appareil (et dans la synchronisation chiffrée si elle est activée).</p>
+      <label>CV (copier-coller le texte)</label><textarea data-p="cv" rows="10" placeholder="Expériences, formations, compétences…">${esc(p.cv)}</textarea>
+      <label>Ce que je veux mettre en avant</label><textarea data-p="atouts" rows="3" placeholder="ex. 10 ans en relation client, à l'aise avec les logiciels de gestion, disponible immédiatement…">${esc(p.atouts)}</textarea>
+    </div>
+
+    <div class="carte"><h2>Rythme</h2>
+      <div class="grille2">
+        <div><label>Objectif de candidatures par semaine</label><input type="number" min="1" max="50" id="objectif" value="${S.objectif}"></div>
+        <div><label>Relancer après (jours sans réponse)</label><input type="number" min="2" max="30" id="relanceJours" value="${S.relanceJours}"></div>
+      </div>
+    </div>
+
+    <div class="carte"><h2>Synchronisation iPhone ↔ PC</h2>
+      <p class="hint" style="margin-top:0">Pour retrouver les mêmes candidatures sur l'iPhone et le PC. Les données sont chiffrées avec la phrase secrète avant d'être envoyées dans un Gist GitHub secret : sans la phrase, personne ne peut les lire. Saisir le même jeton et la même phrase sur chaque appareil.</p>
+      <label>Jeton GitHub (droit « gist » uniquement)</label><input type="password" id="ghJeton" value="${esc(D.ghJeton)}" autocomplete="off" placeholder="ghp_…">
+      <label>Phrase secrète</label><input type="password" id="phrase" value="${esc(D.phrase)}" autocomplete="new-password" placeholder="Une phrase que vous n'oubliez pas">
+      <div class="actions"><button class="btn pri" data-act="sync">Synchroniser maintenant</button><span class="sync" id="etatSync"></span></div>
+    </div>
+
+    <div class="carte"><h2>Claude (facultatif)</h2>
+      <p class="hint" style="margin-top:0">Sans clé, les boutons ✨ copient la consigne et ouvrent Claude dans le navigateur : il suffit de recopier la réponse. Avec une clé API Anthropic, la lettre s'écrit directement dans l'appli (quelques centimes par lettre). La clé reste sur cet appareil.</p>
+      <label>Clé API Anthropic</label><input type="password" id="claudeCle" value="${esc(D.claudeCle)}" autocomplete="off" placeholder="sk-ant-…">
+      <label>Modèle</label><input id="claudeModele" value="${esc(D.claudeModele)}">
+    </div>
+
+    <div class="carte"><h2>Sauvegarde</h2>
+      <div class="actions"><button class="btn" data-act="exporter">Exporter mes données</button><button class="btn" data-act="importer">Importer une sauvegarde</button><input type="file" id="fichierImport" accept="application/json" hidden></div>
+    </div>
+  </div>`;
+  $('[data-p="temps"]').value = p.temps;
+  document.querySelectorAll('[data-p]').forEach((el) => el.addEventListener('input', () => { S.profil[el.dataset.p] = el.value; clearTimeout(window._pT); window._pT = setTimeout(() => enregistrer({ reglages: true }), 500); }));
+  document.querySelectorAll('[data-contrat]').forEach((el) => el.addEventListener('change', () => { S.profil.contrats = [...document.querySelectorAll('[data-contrat]:checked')].map((x) => x.dataset.contrat); enregistrer({ reglages: true }); }));
+  $('#objectif').addEventListener('change', (e) => { S.objectif = Math.max(1, +e.target.value || 5); enregistrer({ reglages: true }); });
+  $('#relanceJours').addEventListener('change', (e) => { S.relanceJours = Math.max(2, +e.target.value || 7); enregistrer({ reglages: true }); });
+  $('#sansLieu').addEventListener('change', (e) => { S.zone.sansLieu = e.target.checked; enregistrer({ reglages: true }); majNbZone(); });
+  for (const k of ['ghJeton', 'phrase', 'claudeCle', 'claudeModele']) $('#' + k).addEventListener('change', (e) => { D[k] = e.target.value.trim(); if (k === 'ghJeton' || k === 'phrase') D.gistId = ''; enregistrerAppareil(); });
+  $('#fichierImport').addEventListener('change', importer);
+  afficherEtatSync();
+  dessinerCarteZone();
+}
+function majNbZone() {
+  const n = toutesOffres().filter((o) => o.score >= 0 && dansZone(o)).length;
+  const el = $('#nbZone'); if (el) el.textContent = `· ${n} offre${n > 1 ? 's' : ''} dans le cercle`;
+}
+function dessinerCarteZone() {
+  const z = S.zone;
+  carteZone = L.map('carteZone').setView([z.lat, z.lng], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(carteZone);
+  const cercle = L.circle([z.lat, z.lng], { radius: z.rayon * 1000, color: '#1f5f8b', weight: 2, fillOpacity: 0.08 }).addTo(carteZone);
+  const point = L.marker([z.lat, z.lng], { draggable: true }).addTo(carteZone);
+  const points = L.layerGroup().addTo(carteZone);
+  const majPoints = () => {
+    points.clearLayers();
+    for (const o of toutesOffres()) if (o.lat && o.score >= 0) L.circleMarker([o.lat, o.lng], { radius: 4, weight: 0, fillColor: dansZone(o) ? '#2e7d4f' : '#9aa0aa', fillOpacity: 0.85 }).addTo(points);
+  };
+  const deplacer = (ll, adresse) => {
+    S.zone.lat = ll.lat; S.zone.lng = ll.lng;
+    if (adresse !== undefined) { S.zone.adresse = adresse; $('#adresse').value = adresse; }
+    cercle.setLatLng(ll); point.setLatLng(ll);
+    enregistrer({ reglages: true }); majPoints(); majNbZone();
+  };
+  carteZone.fitBounds(cercle.getBounds(), { padding: [8, 8] });
+  point.on('dragend', () => deplacer(point.getLatLng(), 'Point choisi sur la carte'));
+  carteZone.on('click', (e) => deplacer(e.latlng, 'Point choisi sur la carte'));
+  $('#rayon').addEventListener('input', (e) => {
+    S.zone.rayon = +e.target.value; $('#rayonVal').textContent = S.zone.rayon + ' km';
+    cercle.setRadius(S.zone.rayon * 1000); majPoints(); majNbZone();
+    clearTimeout(window._rT); window._rT = setTimeout(() => { enregistrer({ reglages: true }); carteZone.fitBounds(cercle.getBounds(), { padding: [8, 8] }); }, 400);
+  });
+  carteZone._deplacer = deplacer;
+  carteZone._cercle = cercle;
+  majPoints(); majNbZone();
+  setTimeout(() => carteZone && carteZone.invalidateSize(), 150);
+}
+async function centrerAdresse() {
+  const q = $('#adresse').value.trim(); if (!q) return;
+  const g = await geocoder(q);
+  if (!g) return toast('Adresse introuvable.');
+  carteZone._deplacer({ lat: g.lat, lng: g.lng }, g.libelle);
+  carteZone.fitBounds(carteZone._cercle.getBounds(), { padding: [8, 8] });
+  toast('Centre du cercle : ' + g.libelle);
+}
+function maPosition() {
+  if (!navigator.geolocation) return toast('Position indisponible.');
+  navigator.geolocation.getCurrentPosition((p) => {
+    carteZone._deplacer({ lat: p.coords.latitude, lng: p.coords.longitude }, 'Ma position');
+    carteZone.setView([p.coords.latitude, p.coords.longitude]);
+  }, () => toast('Position refusée ou indisponible.'), { enableHighAccuracy: true, timeout: 10000 });
+}
+function exporter() {
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `recherche-emploi-${jour()}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function importer(e) {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.version || !Array.isArray(d.candidatures)) throw new Error();
+    S = fusionner(S, d); enregistrer(); toast('Sauvegarde importée.'); rendre();
+  } catch { toast("Ce fichier n'est pas une sauvegarde valide."); }
+}
+
+/* ================= SYNCHRONISATION CHIFFRÉE ================= */
+const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const deb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function cleCrypto(phrase, sel) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(phrase), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: sel, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function chiffrer(obj) {
+  const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await cleCrypto(D.phrase, sel);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(obj)));
+  return JSON.stringify({ v: 1, sel: b64(sel), iv: b64(iv), donnees: b64(new Uint8Array(ct)) });
+}
+async function dechiffrer(txt) {
+  const j = JSON.parse(txt);
+  const k = await cleCrypto(D.phrase, deb64(j.sel));
+  try {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64(j.iv) }, k, deb64(j.donnees));
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch { throw new Error('phrase secrète différente de celle de l’autre appareil'); }
+}
+async function gh(chemin, opts = {}) {
+  const r = await fetch('https://api.github.com' + chemin, { ...opts, headers: { Authorization: 'Bearer ' + D.ghJeton, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
+  if (r.status === 401) throw new Error('jeton GitHub refusé');
+  if (!r.ok) throw new Error('GitHub ' + r.status);
+  return r.json();
+}
+async function trouverGist() {
+  if (D.gistId) return D.gistId;
+  for (let page = 1; page <= 5; page++) {
+    const l = await gh(`/gists?per_page=100&page=${page}`);
+    const g = l.find((x) => x.files && x.files[FICHIER_GIST]);
+    if (g) { D.gistId = g.id; enregistrerAppareil(); return g.id; }
+    if (l.length < 100) break;
+  }
+  return '';
+}
+function fusionner(a, b) {
+  const r = JSON.parse(JSON.stringify(a));
+  if ((b.majReglages || '') > (a.majReglages || '')) {
+    r.profil = { ...r.profil, ...b.profil }; r.zone = { ...r.zone, ...b.zone };
+    r.objectif = b.objectif; r.relanceJours = b.relanceJours; r.majReglages = b.majReglages;
+  }
+  for (const [id, v] of Object.entries(b.offres || {})) {
+    const x = r.offres[id];
+    const vue = [x?.vue, v.vue].filter(Boolean).sort()[0];
+    r.offres[id] = !x || (v.m || '') > (x.m || '') ? { ...v, vue } : { ...x, vue };
+  }
+  const parId = (l1, l2) => { const m = new Map(l1.map((c) => [c.id, c])); for (const c of l2 || []) { const x = m.get(c.id); if (!x || (c.maj || '') > (x.maj || '')) m.set(c.id, c); } return [...m.values()]; };
+  r.candidatures = parId(r.candidatures, b.candidatures);
+  r.manuelles = parId(r.manuelles, b.manuelles);
+  const cle = (e) => (e.t === 'relance' ? `${e.t}|${e.id}|${e.d}` : `${e.t}|${e.id}`);
+  const j = new Map();
+  for (const e of [...r.journal, ...(b.journal || [])]) { const k = cle(e), x = j.get(k); if (!x || e.d < x.d) j.set(k, e); }
+  r.journal = [...j.values()].sort((x, y) => x.d.localeCompare(y.d));
+  r.maj = [a.maj, b.maj].sort().pop();
+  return r;
+}
+let syncEnCours = false, syncT, syncEtat = { t: '', msg: '' };
+function planifierSync() { if (D.ghJeton && D.phrase) { clearTimeout(syncT); syncT = setTimeout(synchroniser, 4000); } }
+async function synchroniser(manuel = false) {
+  if (!D.ghJeton || !D.phrase) { if (manuel) toast('Renseigne le jeton GitHub et la phrase secrète.'); return; }
+  if (syncEnCours) return;
+  syncEnCours = true; syncEtat = { t: 'cours', msg: 'Synchronisation…' }; afficherEtatSync();
+  try {
+    const id = await trouverGist();
+    if (id) {
+      const g = await gh('/gists/' + id);
+      const f = g.files?.[FICHIER_GIST];
+      if (f) {
+        const contenu = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
+        const distant = await dechiffrer(contenu);
+        const avant = JSON.stringify(S);
+        S = fusionner(S, distant);
+        localStorage.setItem(CLE_ETAT, JSON.stringify(S));
+        if (JSON.stringify(S) !== avant && !$('#voile').classList.contains('ouvert') && vueCourante !== 'reglages') rendre();
+      }
+    }
+    const contenu = await chiffrer(S);
+    const body = JSON.stringify({ description: 'Recherche d’emploi (données chiffrées)', files: { [FICHIER_GIST]: { content: contenu } } });
+    if (D.gistId) await gh('/gists/' + D.gistId, { method: 'PATCH', body });
+    else { const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ ...JSON.parse(body), public: false }) }); D.gistId = g.id; }
+    D.derniereSync = maintenant(); enregistrerAppareil();
+    syncEtat = { t: 'ok', msg: 'Synchronisé ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) };
+    if (manuel) toast('Synchronisation réussie.');
+    majBadges();
+  } catch (e) {
+    syncEtat = { t: 'err', msg: 'Échec : ' + e.message };
+    if (manuel) toast('Synchronisation impossible : ' + e.message, 5000);
+  } finally { syncEnCours = false; afficherEtatSync(); }
+}
+function afficherEtatSync() {
+  const html = D.ghJeton && D.phrase ? `<span class="pastille ${syncEtat.t}"></span>${esc(syncEtat.msg || 'Synchronisation activée')}` : 'Données sur cet appareil';
+  const a = $('#etatSync'); if (a) a.innerHTML = html;
+  const b = $('#syncNav'); if (b) b.innerHTML = html;
+}
+
+/* ================= FENÊTRE & ÉVÉNEMENTS ================= */
+function ouvrir(html) { $('#fenetre').innerHTML = html; $('#fenetre').scrollTop = 0; $('#voile').classList.add('ouvert'); document.body.style.overflow = 'hidden'; }
+function fermer() {
+  $('#voile').classList.remove('ouvert'); document.body.style.overflow = '';
+  if (window._candT) { clearTimeout(window._candT); enregistrer(); }
+  delete $('#fenetre').dataset.cand;
+  rendre();
+}
+$('#voile').addEventListener('click', (e) => { if (e.target.id === 'voile') fermer(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#voile').classList.contains('ouvert')) fermer(); });
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const { act, id, v } = el.dataset;
+  if (el.tagName === 'A' && act !== 'ouvrir') return;
+  e.stopPropagation();
+  switch (act) {
+    case 'ouvrir': e.preventDefault(); ouvrirOffre(id); break;
+    case 'voirOffre': ouvrirOffre(id); break;
+    case 'garder': trier(id, 'gardee'); if (el.dataset.reouvrir) ouvrirOffre(id); else rendre(); break;
+    case 'ecarter': trier(id, 'ecartee'); if (el.dataset.fermer) fermer(); else rendre(); break;
+    case 'liste': filtres.liste = v; vueOffres(); break;
+    case 'mode': filtres.mode = filtres.mode === 'liste' ? 'carte' : 'liste'; rendre(); break;
+    case 'ajouter': ouvrirAjout(); break;
+    case 'enregistrerAjout': enregistrerAjout(); break;
+    case 'postuler': creerCandidature(id); break;
+    case 'ouvrirCand': ouvrirCandidature(id); break;
+    case 'colonne': filtres.colonne = v; vueCandidatures(); break;
+    case 'statut': changerStatut(trouverCand(id), v); break;
+    case 'relancer': { const c = trouverCand(id); (c.relances ||= []).push(maintenant()); noter('relance', c.id); c.maj = maintenant(); enregistrer(); ouvrirCandidature(c.id); toast('Relance notée.'); break; }
+    case 'claude': claude(el.dataset.type, id, el); break;
+    case 'copier': { const t = $(`#fenetre textarea[data-champ="${el.dataset.champ}"]`).value; navigator.clipboard.writeText(t).then(() => toast('Copié.'), () => toast('Copie impossible.')); break; }
+    case 'imprimer': imprimerLettre(trouverCand(id)); break;
+    case 'supprimerCand': if (confirm('Supprimer cette candidature ?')) { const c = trouverCand(id); c.supprime = true; c.maj = maintenant(); enregistrer(); fermer(); } break;
+    case 'fermer': fermer(); break;
+    case 'centrer': centrerAdresse(); break;
+    case 'position': maPosition(); break;
+    case 'sync': synchroniser(true); break;
+    case 'exporter': exporter(); break;
+    case 'importer': $('#fichierImport').click(); break;
+  }
+});
+
+/* ================= DÉMARRAGE ================= */
+window.addEventListener('hashchange', router);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { planifierSync(); chargerOffres().then(() => { if (!$('#voile').classList.contains('ouvert') && vueCourante !== 'reglages') rendre(); }); } });
+(async () => {
+  await chargerOffres();
+  router();
+  afficherEtatSync();
+  if (D.ghJeton && D.phrase) synchroniser();
+})();
+</script>
+</body>
+</html>

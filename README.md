@@ -1,0 +1,57 @@
+# Ma recherche d'emploi
+
+Web app (iPhone + PC) pour la recherche d'emploi de Claire :
+offres France Travail du jour dans un cercle réglable autour de la maison, suivi des candidatures avec relances, lettre de motivation et préparation d'entretien avec Claude, bilan de la semaine.
+
+## Contenu
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | L'appli (une seule page, aucune installation) |
+| `data/offres.json` | Les offres affichées. Contient d'abord des **offres d'exemple**, remplacées au premier lancement de la récupération |
+| `config.json` | Métier(s) et départements à surveiller |
+| `scripts/fetch-offres.mjs` | Récupère les offres via l'API France Travail |
+| `.github/workflows/offres.yml` | Lance la récupération chaque matin (~6 h) |
+| `manifest.webmanifest`, `*.png` | Icône et installation sur l'écran d'accueil |
+
+## Mise en route (≈ 20 min)
+
+1. **Dépôt GitHub** : créer un dépôt (ex. `recherche-emploi`) et y déposer tous les fichiers, dossiers `.github` et `data` compris.
+2. **GitHub Pages** : Settings → Pages → *Deploy from a branch* → `main` / `(root)`. L'adresse de l'appli s'affiche après une minute.
+3. **Compte France Travail** : sur <https://francetravail.io>, créer un compte, déclarer une application, l'abonner à l'API **« Offres d'emploi v2 »**, puis noter l'*identifiant client* et la *clé secrète*.
+4. **Secrets** : dans le dépôt, Settings → Secrets and variables → Actions → *New repository secret* :
+   - `FT_CLIENT_ID` = identifiant client
+   - `FT_CLIENT_SECRET` = clé secrète
+5. **Premier lancement** : onglet Actions → « Offres du jour » → *Run workflow*. Les vraies offres remplacent les exemples. Ensuite, la récupération tourne seule chaque matin.
+6. **Le métier** (dès que Claire le donne) : dans `config.json`, remplir `motsCles`, par exemple `["assistante administrative", "secrétaire"]`, et/ou `codesROME`. Tant que c'est vide, l'appli reçoit toutes les offres publiées la veille en Gironde.
+   Dans l'appli, **Réglages → Métiers et mots-clés** sert à classer les offres par pertinence.
+
+## Installer l'appli
+
+- **iPhone** : ouvrir l'adresse dans Safari → bouton Partager → *Sur l'écran d'accueil*.
+- **PC** : ouvrir l'adresse dans Chrome ou Edge → icône « Installer » dans la barre d'adresse (ou simple favori).
+
+## Le cercle de recherche
+
+Réglages → Zone de recherche : taper l'adresse de la maison puis « Centrer », ou déplacer le point sur la carte, et régler le rayon (2 à 80 km). Le filtre s'applique immédiatement, sans attendre le lendemain. Les offres sont récupérées pour tout le département : si le cercle déborde de la Gironde, ajouter les départements voisins dans `config.json` (ex. `["33", "24", "40", "47"]`).
+
+## Synchronisation iPhone ↔ PC
+
+Sans synchronisation, chaque appareil garde ses propres données. Pour les partager :
+
+1. Sur <https://github.com/settings/tokens> : *Generate new token (classic)*, cocher **uniquement `gist`**, sans expiration ou avec une longue durée.
+2. Dans l'appli, Réglages → Synchronisation : coller ce jeton et choisir une **phrase secrète**. Faire de même sur l'autre appareil avec **le même jeton et la même phrase**.
+
+Les données (candidatures, CV, lettres) sont chiffrées sur l'appareil (AES-256) avant d'être envoyées dans un Gist secret. Sans la phrase, le contenu est illisible. **Si la phrase est perdue, la copie synchronisée l'est aussi** : penser à « Exporter mes données » de temps en temps.
+
+## Claude (lettres et entretiens)
+
+- **Sans réglage** : le bouton ✨ copie la consigne (offre + CV) et ouvre claude.ai. Si la consigne n'est pas déjà dans la zone de saisie, la coller, puis recopier la réponse dans l'appli.
+- **Avec une clé API** (<https://console.anthropic.com>) : la lettre s'écrit directement dans l'appli. La clé reste sur l'appareil où elle est saisie et n'est pas synchronisée.
+
+Dans les deux cas, Claude ne doit rien inventer : les éléments manquants apparaissent entre [crochets] à compléter.
+
+## Confidentialité
+
+- Le dépôt ne contient **que des offres publiques**. Le CV, les candidatures et les clés ne sont jamais écrits dans le dépôt.
+- Ne pas committer de fichier d'export (`recherche-emploi-*.json`).

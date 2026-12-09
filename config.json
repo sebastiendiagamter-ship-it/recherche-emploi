@@ -1,0 +1,8 @@
+{
+  "_aide": "Réglages de la récupération quotidienne des offres France Travail. Renseigner motsCles (ex. [\"assistante administrative\", \"secrétaire médicale\"]) et/ou codesROME (ex. [\"M1602\"]) dès que le métier de Claire est connu. Tant que les deux listes sont vides, le script récupère les offres publiées la veille en Gironde (mode démonstration).",
+  "motsCles": [],
+  "codesROME": [],
+  "departements": ["33"],
+  "publieeDepuis": 31,
+  "typesContrat": []
+}
