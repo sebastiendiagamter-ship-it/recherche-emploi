@@ -174,14 +174,14 @@ async function laBonneBoite() {
       const j = await r.json();
       const items = j.items || [];
       if (premier && items[0]) { console.log('Exemple de réponse La Bonne Boîte :', JSON.stringify(items[0]).slice(0, 600)); premier = false; }
-      const libelle = j.resolved_params?.jobs?.map((x) => x.display).filter(Boolean).join(', ') || job;
+      const libelle = job ? (j.resolved_params?.jobs?.map((x) => x.display).filter(Boolean).join(', ') || job) : 'tous secteurs';
       console.log(`La Bonne Boîte « ${job || 'tous métiers'} » (${libelle || '-'}) page ${page} : ${items.length} / ${j.hits ?? '?'}`);
       for (const e of items) {
         const cle = e.siret || String(e.id);
         const x = parSiret.get(cle);
         const potentiel = Number(e.hiring_potential) || 0;
         if (x) { x.potentiel = Math.max(x.potentiel, potentiel); if (job && !x.metiers.includes(job)) x.metiers.push(job); continue; }
-        const eff = [e.headcount_min, e.headcount_max].filter((v) => v !== null && v !== undefined && v !== '');
+        const eff = [e.headcount_min, e.headcount_max].filter((v) => v !== null && v !== undefined && v !== '' && Number(v) > 0);
         parSiret.set(cle, {
           id: 'LBB' + cle,
           siret: e.siret || '',
@@ -191,8 +191,8 @@ async function laBonneBoite() {
           effectif: eff.length === 2 && eff[0] !== eff[1] ? `${eff[0]} à ${eff[1]} salariés` : eff.length ? `${eff[eff.length - 1]} salariés` : '',
           ville: e.city || '',
           codePostal: e.postcode || '',
-          lat: Number(e.location?.latitude) || null,
-          lng: Number(e.location?.longitude) || null,
+          lat: Number(e.location?.lat ?? e.location?.latitude) || null,
+          lng: Number(e.location?.lon ?? e.location?.longitude) || null,
           potentiel,
           fort: !!e.is_high_potential,
           metiers: job ? [job] : [],
