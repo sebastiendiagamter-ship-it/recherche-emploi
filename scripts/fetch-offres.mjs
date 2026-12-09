@@ -755,7 +755,7 @@ async function lireAnnonce(url) {
       if (!r) { echecs++; continue; }
       lus++;
       const alerte = /alerte e-mail/.test(o.source);
-      o.description = r.texte + (alerte ? `\n\n(${o.source.replace(' (alerte e-mail)', '')} : annonce reçue par alerte e-mail.)` : '');
+      o.description = r.texte + (alerte ? `\n\n(Annonce reçue par alerte e-mail ${o.source.replace(' (alerte e-mail)', '')}.)` : '');
       o.texteComplet = true;
       if (!o.entreprise && r.entreprise) o.entreprise = r.entreprise;
       if (!o.lat && r.ville) { const v = await geocoderVille(r.ville, r.cp); if (v) Object.assign(o, { lieu: v.nom, lat: v.lat, lng: v.lng, zoneLarge: false }); }

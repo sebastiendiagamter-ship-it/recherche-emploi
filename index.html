@@ -759,7 +759,7 @@ function ouvrirOffre(id) {
       <button class="btn ${e === 'gardee' ? 'garde' : ''}" data-act="garder" data-id="${esc(id)}" data-reouvrir="1">${e === 'gardee' ? '★ Gardée' : '☆ Garder'}</button>
       <button class="btn" data-act="ecarter" data-id="${esc(id)}" data-fermer="1">${e === 'ecartee' ? 'Remettre' : 'Écarter'}</button>
     </div>
-    <div class="desc">${surligner(mettreEnPage(String(o.description || '').replace(/\(Extrait de l.annonce : /, '(Extrait de l’annonce, ')))}</div>
+    <div class="desc">${surligner(mettreEnPage(String(o.description || '').replace(/\(Extrait de l.annonce : /, '(Extrait de l’annonce, ').replace(/&#0*39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\((.+?) : annonce reçue par alerte e-mail\.\)/, '(Annonce reçue par alerte e-mail $1.)')))}</div>
     ${o.entrepriseDescription ? `<div class="section"><h3>L'entreprise</h3><div class="sous" style="white-space:pre-line">${esc(o.entrepriseDescription)}</div></div>` : ''}
   `);
 }
