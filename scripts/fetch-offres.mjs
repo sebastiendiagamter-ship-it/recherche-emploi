@@ -370,7 +370,7 @@ async function jooble() {
           id: 'JB' + o.id,
           source: o.source ? `Jooble (${o.source})` : 'Jooble',
           intitule: sansHtml(o.title),
-          description: sansHtml(o.snippet) + '\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)',
+          description: sansHtml(o.snippet) + '\n\n(Extrait de l’annonce, le texte complet est sur la page d’origine.)',
           entreprise: sansHtml(o.company),
           entrepriseDescription: '', entrepriseUrl: '',
           lieu: ville?.nom || o.location || '',
