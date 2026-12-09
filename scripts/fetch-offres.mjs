@@ -398,6 +398,24 @@ const SITES_ALERTES = [
   ['emploi-territorial', 'Emploi territorial'], ['jobteaser', 'JobTeaser'], ['monster', 'Monster'], ['meteojob', 'Meteojob'], ['cadremploi', 'Cadremploi'],
 ];
 const LIBELLES_A_IGNORER = /^(voir|postuler|consulter|d[ée]couvrir|se d[ée]sabonner|d[ée]sabonnement|g[ée]rer|modifier|param[eè]tres|afficher|plus d|toutes les|mon compte|connexion|t[ée]l[ée]charger|confidentialit|aide|contact|cliquez|ici$|en savoir|apply|view|see all|unsubscribe|manage)/i;
+// Les alertes passent par des liens de suivi propres au destinataire : on suit la redirection
+// pour ne garder que l'adresse de l'annonce (data/offres.json est public), sans paramètres de suivi.
+async function lienFinal(lien) {
+  let u = lien;
+  for (let i = 0; i < 4; i++) {
+    try {
+      const r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0' } });
+      const loc = r.headers.get('location');
+      if (!loc || r.status < 300 || r.status >= 400) break;
+      u = new URL(loc, u).href;
+    } catch { break; }
+  }
+  try {
+    const x = new URL(u);
+    for (const k of [...x.searchParams.keys()]) if (/^(utm_|mc_|trk|tracking|token|email|e$|uid|u$|sid)/i.test(k)) x.searchParams.delete(k);
+    return x.href;
+  } catch { return u; }
+}
 async function alertesEmail() {
   const { ALERTES_EMAIL: user, ALERTES_MOT_DE_PASSE: pass } = process.env;
   if (!user || !pass) { console.log('Alertes e-mail : boîte non configurée, source ignorée.'); diag['Alertes e-mail'] = 'boîte non configurée'; return []; }
@@ -439,21 +457,26 @@ async function alertesEmail() {
       mail = mail || (await simpleParser(msg.source));
       const html = mail.html || '';
       const avant = out.length;
-      const lignesTexte = (mail.text || sansHtml(html)).split(/\n+/).map((x) => x.trim()).filter(Boolean);
+      // « > » : lignes citées d'un e-mail transféré
+      const lignesTexte = (mail.text || sansHtml(html)).split(/\n+/).map((x) => x.replace(/^(\s*>)+/, '').trim()).filter(Boolean);
       const vus = new Set();
       for (const m of html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
         const lien = m[1].replace(/&amp;/g, '&');
         const libelle = sansHtml(m[2]).replace(/\s+/g, ' ').trim();
         if (libelle.length < 6 || libelle.length > 140 || LIBELLES_A_IGNORER.test(libelle) || !/^https?:/.test(lien)) continue;
+        if (/^[\w.-]+\.[a-z]{2,4}$/i.test(libelle) || /espace personnel|formulaire|connect|mot de passe|politique|mentions l|cgu|cookies|cliquez|abonnement|newsletter/i.test(libelle)) continue;
         if (/unsubscribe|desabonn|preferences|privacy|confidential|mailto:/i.test(lien)) continue;
         const cle = norm(libelle);
         if (vus.has(cle)) continue;
         vus.add(cle);
         const i = lignesTexte.findIndex((x) => norm(x).includes(cle));
         const suite = i >= 0 ? lignesTexte.slice(i + 1, i + 4).filter((x) => !/^https?:|^\[|^\(http/.test(x)) : [];
-        const lieuBrut = suite.find((x) => /\(\d{2,3}\)|\b33\d{3}\b|gironde|bordeaux|m[ée]rignac|pessac|talence|b[eè]gles|l[ée]ognan|gradignan|villenave|cestas|t[ée]l[ée]travail/i.test(x)) || '';
-        const entreprise = suite.find((x) => x !== lieuBrut && x.length < 60) || '';
-        const villeNom = lieuBrut.split(/[,·•|-]/)[0].replace(/\(\d+\)/, '').replace(/\b\d{5}\b/, '').trim();
+        const etiquette = (re) => { const l = suite.find((x) => re.test(x)); return l ? l.replace(re, '').trim() : ''; };
+        const lieuBrut = etiquette(/^lieu( de travail)?\s*:\s*/i)
+          || suite.find((x) => /\(\d{2,3}\)|\b33\d{3}\b|gironde|bordeaux|m[ée]rignac|pessac|talence|b[eè]gles|l[ée]ognan|gradignan|villenave|cestas|t[ée]l[ée]travail/i.test(x)) || '';
+        const entreprise = etiquette(/^(employeur|entreprise|soci[ée]t[ée]|recruteur)\s*:\s*/i)
+          || suite.find((x) => x !== lieuBrut && x.length < 60 && !/:\s*/.test(x)) || '';
+        const villeNom = lieuBrut.split(/[,·•|]| - /)[0].replace(/\((gironde|\d+)\)/i, '').replace(/\b\d{5}\b/, '').trim();
         const ville = villeNom ? await geocoderVille(villeNom) : null;
         out.push({
           id: 'AL' + Buffer.from(site[1] + cle).toString('base64url').slice(0, 40),
@@ -468,7 +491,7 @@ async function alertesEmail() {
           typeContratLibelle: '', dureeTravail: '', salaire: '', experience: '', metier: '',
           dateCreation: new Date(mail.date || Date.now()).toISOString(),
           dateActualisation: new Date(mail.date || Date.now()).toISOString(),
-          url: lien,
+          url: await lienFinal(lien),
         });
       }
       parSite[site[1]] = (parSite[site[1]] || 0) + (out.length - avant);
