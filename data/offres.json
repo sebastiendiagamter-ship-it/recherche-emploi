@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-09T15:27:24.755Z",
+ "genere": "2026-12-09T15:52:09.829Z",
  "demo": false,
  "sources": [
   "EURES",
@@ -31,7 +31,12 @@
    ]
   },
   "Alertes e-mail": {
-   "offres": 0
+   "offres": 0,
+   "detail": [
+    "connexion imap.gmail.com réussie",
+    "5 e-mails reçus depuis le 2026-11-08",
+    "expéditeurs non reconnus : me.com, accounts.google.com"
+   ]
   },
   "France Travail": {
    "erreur": "jeton refusé (400) : l'application n'est sans doute pas habilitée à l'API Offres d'emploi"
@@ -1193,7 +1198,7 @@
    "url": "https://fr.jooble.org/jdp/-2347462216395458384"
   },
   {
-   "id": "JB-1975953996978772000",
+   "id": "JB-5844476897221675000",
    "source": "Jooble (dogfinance.com)",
    "intitule": "Assistant Comptable (h/f)",
    "description": "...blocages si nécessaire ;\n l'enregistrement et l'affectation des règlements (lettrage) ;\n la relance des impayés et le suivi du recouvrement ;\n faire l'interface régulièrement avec un réseau d'environ 10 agences de location afin d'assurer un suivi efficace des...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
@@ -1205,15 +1210,15 @@
    "lat": 44.803,
    "lng": -0.5485,
    "zoneLarge": false,
-   "typeContrat": "",
-   "typeContratLibelle": "Temps plein",
-   "dureeTravail": "Temps plein",
+   "typeContrat": "MIS",
+   "typeContratLibelle": "Intérimaire",
+   "dureeTravail": "",
    "salaire": "13.5 €/heure",
    "experience": "",
    "metier": "",
-   "dateCreation": "2026-12-02T19:40:06.647Z",
-   "dateActualisation": "2026-12-02T19:40:06.647Z",
-   "url": "https://fr.jooble.org/jdp/-1975953996978772084"
+   "dateCreation": "2026-12-02T19:40:06.510Z",
+   "dateActualisation": "2026-12-02T19:40:06.510Z",
+   "url": "https://fr.jooble.org/jdp/-5844476897221675186"
   },
   {
    "id": "EUOTQzMDYwOSA5",
@@ -2557,10 +2562,10 @@
    "entreprise": "Adecco",
    "entrepriseDescription": "",
    "entrepriseUrl": "",
-   "lieu": "Canéjan, 33610",
+   "lieu": "Canéjan",
    "codePostal": "",
-   "lat": null,
-   "lng": null,
+   "lat": 44.7572,
+   "lng": -0.659,
    "zoneLarge": false,
    "typeContrat": "MIS",
    "typeContratLibelle": "Intérimaire",
