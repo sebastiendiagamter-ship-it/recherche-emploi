@@ -261,7 +261,7 @@ async function servicePublicEnDirect() {
   const retenues = new Map();
   for (const expr of motsCles) {
     const mots = motsSignificatifs(expr);
-    for (let page = 1; page <= 6; page++) {
+    for (let page = 1; page <= 8; page++) {
       const url = `${CSP}/nos-offres/filtres/mot-cles/${encodeURIComponent(expr)}/localisation/239/${page > 1 ? `page/${page}/` : ''}`;
       const html = await lirePageCsp(url);
       const cartes = html.split('fr-card__content').slice(1);
@@ -279,7 +279,8 @@ async function servicePublicEnDirect() {
         if (!retenues.has(url2)) retenues.set(url2, { titre, enLigne, expr });
       }
       console.log(`Service Public « ${expr} » page ${page} : ${cartes.length} offres, ${retenues.size} retenues`);
-      if (cartes.length < 20 || recentes === 0) break;
+      // Page suivante seulement si le site en propose une et que cette page avait encore des offres récentes
+      if (!html.includes(`/page/${page + 1}/`) || recentes === 0) break;
       await sleep(600);
     }
   }
