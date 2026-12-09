@@ -10,7 +10,8 @@
     "secretaire de direction",
     "gestionnaire administratif",
     "gestionnaire comptable",
-    "gestionnaire ressources humaines"
+    "gestionnaire ressources humaines",
+    "temps partage"
   ],
   "codesROME": [],
   "departements": [
@@ -59,6 +60,31 @@
     "AG2R La Mondiale",
     "Klesia",
     "Macif",
-    "Maif"
+    "Maif",
+    "URSSAF Aquitaine",
+    "CPAM de la Gironde",
+    "CAF de la Gironde",
+    "MSA Gironde",
+    "CARSAT Aquitaine",
+    "UGECAM Aquitaine",
+    "Fed Office",
+    "Page Personnel",
+    "Robert Half",
+    "Hays",
+    "Walters People",
+    "Expectra",
+    "Actual Tertiaire",
+    "Intrum",
+    "EOS France",
+    "iQera",
+    "Riverty",
+    "Cdiscount",
+    "Dassault Aviation",
+    "Thales",
+    "Safran",
+    "ArianeGroup",
+    "Engie",
+    "Orange",
+    "Groupement d'employeurs"
   ]
 }
