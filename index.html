@@ -322,10 +322,16 @@ function carteRechercheHTML() {
   const metiers = metiersRecherche();
   const c = S.zone.commune || COMMUNE_DEFAUT;
   const ligne = (q, titre, sites) => `<div class="ligne-rech"><b>${esc(titre)}</b><span class="boutons">${liensRecherche(q).filter(([n]) => !sites || sites.includes(n)).map(([n, u], i) => `<a class="btn mini ${i === 0 ? 'pri' : ''}" href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}</span></div>`;
-  return `<details class="carte recherche" ${S.profil.motsCles || metiers.length ? 'open' : ''}><summary><h2 style="display:inline">🔎 Chercher sur Indeed et les sites d'emploi</h2></summary>
+  return `<details class="carte recherche" open><summary><h2 style="display:inline">🔎 Chercher sur Indeed et les sites d'emploi</h2></summary>
     <p class="hint" style="margin-top:6px">Recherches prêtes, offres les plus récentes d'abord, dans un rayon de ${S.zone.rayon} km autour de ${esc(c.nom)}. Une offre te plaît ? Sur Indeed, <b>Partager → Copier le lien</b>, puis « ＋ Ajouter une offre » ici.</p>
     ${metiers.length ? metiers.map((m) => ligne(m, m)).join('') : `<p class="sous">Aucun métier choisi : <a href="#reglages">importe ton CV</a> pour que Claude te propose des métiers, ou tape une recherche ci-dessous.</p>`}
     <div class="rangee" style="margin-top:8px"><input id="rechLibre" placeholder="Autre recherche (ex. secrétaire médicale)"><button class="btn" data-act="rechLibre">Indeed</button></div>
+    <div class="section" style="margin-top:12px;background:#faf9f6">
+      <h3 style="font-size:15px">Faire entrer les offres Indeed dans l'appli</h3>
+      <p class="hint" style="margin:2px 0 8px"><b>Sur ordinateur</b> : glisse ce bouton dans ta barre de favoris, une seule fois → <a class="btn mini pri" id="favori" href="#">➕ Ma recherche d'emploi</a><br>Ensuite, sur une offre Indeed, clique dessus : l'offre arrive ici avec le poste, l'entreprise, la ville et <b>le texte complet de l'annonce</b> (idéal pour la lettre).</p>
+      <p class="hint" style="margin:0 0 8px"><b>Sur iPhone</b> : dans l'offre Indeed, Partager → Copier, puis « ＋ Ajouter une offre » ici et colle.</p>
+      <p class="hint" style="margin:0"><b>Pour ne rien rater</b> : sur la page de résultats Indeed, active l'alerte e-mail (« Recevoir de nouvelles offres par e-mail ») : Indeed t'envoie chaque jour les nouvelles offres de cette recherche.</p>
+    </div>
   </details>`;
 }
 
@@ -407,6 +413,15 @@ const filtres = { liste: 'atrier', q: '', tri: 'score', contrat: '', mode: 'list
 let carteOffres = null, carteZone = null;
 
 function router() {
+  if (location.hash.startsWith('#ajout=')) {
+    let o = null;
+    try { o = JSON.parse(decodeURIComponent(location.hash.slice(7))); } catch { /* lien abîmé */ }
+    history.replaceState(null, '', location.pathname + '#offres');
+    vueCourante = 'offres'; document.querySelectorAll('nav.nav a').forEach((a) => a.classList.toggle('on', a.dataset.vue === 'offres'));
+    rendre();
+    if (o) ouvrirAjout(o); else toast('Impossible de lire cette offre : ajoute-la à la main.');
+    return;
+  }
   const v = (location.hash || '#offres').slice(1);
   vueCourante = ['offres', 'candidatures', 'bilan', 'reglages'].includes(v) ? v : 'offres';
   document.querySelectorAll('nav.nav a').forEach((a) => a.classList.toggle('on', a.dataset.vue === vueCourante));
@@ -467,6 +482,8 @@ function vueOffres() {
     ${filtres.mode === 'carte' ? '<div id="carteOffres"></div>' : `<div class="liste">${l.length ? l.map(carteOffreHTML).join('') : `<div class="vide">${!cpt.toutes ? 'Aucune offre enregistrée pour l’instant.<br>Cherche avec les boutons Indeed ci-dessus, puis ajoute les offres qui te plaisent avec « ＋ Ajouter une offre ».' : filtres.liste === 'atrier' ? 'Tout est trié 👍' : 'Aucune offre ici pour le moment.'}</div>`}</div>`}
   `;
   $('#tri').value = filtres.tri; $('#contrat').value = filtres.contrat;
+  const fav = $('#favori');
+  if (fav) { fav.href = codeFavori(); fav.addEventListener('click', (e) => { e.preventDefault(); toast('Glisse ce bouton dans ta barre de favoris (Ctrl+Maj+B pour l’afficher), puis utilise-le sur une offre Indeed.', 6000); }); }
   $('#q').addEventListener('input', (e) => { filtres.q = e.target.value; clearTimeout(window._qT); window._qT = setTimeout(() => { const pos = e.target.selectionStart; vueOffres(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }, 250); });
   $('#tri').addEventListener('change', (e) => { filtres.tri = e.target.value; vueOffres(); });
   $('#contrat').addEventListener('change', (e) => { filtres.contrat = e.target.value; vueOffres(); });
@@ -526,7 +543,7 @@ function ouvrirOffre(id) {
 }
 
 /* ----- Ajout manuel ----- */
-function ouvrirAjout() {
+function ouvrirAjout(pre = null) {
   ouvrir(`
     <div class="f-entete"><div><h2>Ajouter une offre</h2><div class="sous">Pour une offre vue sur LinkedIn, Indeed, Welcome to the Jungle, le site d'une entreprise…</div></div><button class="fermer" data-act="fermer">×</button></div>
     <label>Colle ici le lien ou le partage de l'offre</label>
@@ -538,12 +555,42 @@ function ouvrirAjout() {
       <div><label>Entreprise</label><input id="mEnt"></div>
       <div><label>Ville</label><input id="mVille" placeholder="ex. Pessac"></div>
       <div><label>Contrat</label><select id="mContrat"><option value="">—</option>${Object.entries(CONTRATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      <div><label>Salaire</label><input id="mSal" placeholder="facultatif"></div>
     </div>
     <label>Texte de l'offre</label><textarea id="mDesc" rows="8" placeholder="Copie-colle ici le texte de l'annonce : il servira à rédiger la lettre de motivation."></textarea>
     <div class="actions"><button class="btn pri" data-act="enregistrerAjout">Ajouter</button></div>
   `);
   $('#mColle').addEventListener('input', (e) => analyserCollage(e.target.value));
-  setTimeout(() => $('#mColle').focus(), 50);
+  if (pre) {
+    const contrat = { CDI: 'CDI', CDD: 'CDD', 'Intérim': 'MIS', Saisonnier: 'SAI' }[pre.c] || '';
+    $('#mUrl').value = pre.u || ''; $('#mTitre').value = (pre.t || '').trim(); $('#mEnt').value = (pre.e || '').trim();
+    $('#mVille').value = (pre.v || '').replace(/^\d{5}\s+/, '').replace(/\(\d{2,3}\)/, '').trim();
+    $('#mContrat').value = contrat; $('#mSal').value = (pre.s || '').trim(); $('#mDesc').value = (pre.d || '').trim();
+    $('#mColle').closest('label')?.remove();
+    toast('Offre reçue : vérifie puis appuie sur « Ajouter ».', 4000);
+  } else setTimeout(() => $('#mColle').focus(), 50);
+}
+/* Bouton à glisser dans la barre de favoris : sur une offre (Indeed ou autre), il envoie
+   le poste, l'entreprise, la ville et le texte complet de l'annonce à l'appli. */
+function codeFavori() {
+  const appli = location.origin + location.pathname;
+  const f = () => {
+    const q = (s) => document.querySelector(s), t = (s) => ((q(s) || {}).innerText || '').trim(), m = (p) => (q('meta[property="' + p + '"]') || {}).content || '';
+    const ind = /indeed\./.test(location.host), p = new URLSearchParams(location.search), k = p.get('jk') || p.get('vjk');
+    const og = m('og:title').split(/\s+-\s+/), sel = String(getSelection()).trim(), corps = document.body.innerText;
+    const md = t('[data-testid=company-info-metadata]').split('\n').map((x) => x.trim()).filter((x) => x && x !== '·' && !/^[0-9]+([.,][0-9])?$/.test(x));
+    const o = {
+      u: ind && k ? 'https://fr.indeed.com/viewjob?jk=' + k : location.href,
+      t: t('[data-testid=vj-job-title]') || t('[data-testid=jobsearch-JobInfoHeader-title]') || t('h1') || og[0] || document.title,
+      e: t('[data-testid=inlineHeader-companyName]') || md[0] || (ind ? m('og:description') : m('og:site_name')),
+      v: t('[data-testid=inlineHeader-companyLocation]') || (md.length > 1 ? md[md.length - 1] : '') || (ind ? og[1] || '' : ''),
+      c: (corps.match(/\b(CDI|CDD|Intérim|Saisonnier)\b/) || [''])[0],
+      s: (corps.match(/(De |À partir de |Jusqu'à )?[0-9][0-9\s\u00a0\u202f.,]* € (à [0-9][0-9\s\u00a0\u202f.,]* € )?par (an|mois|heure|jour)/) || [''])[0],
+      d: (sel || t('#jobDescriptionText') || t('.simple-job-description-html') || t('[data-testid=jobsearch-JobComponent-description]') || t('article') || t('main')).slice(0, 12000),
+    };
+    window.open('APPLI#ajout=' + encodeURIComponent(JSON.stringify(o)), '_blank');
+  };
+  return 'javascript:(' + f.toString().replace('APPLI', appli) + ')()';
 }
 const SITES = { 'indeed.': 'Indeed', 'francetravail.': 'France Travail', 'linkedin.': 'LinkedIn', 'hellowork.': 'Hellowork', 'welcometothejungle.': 'Welcome to the Jungle', 'apec.': 'Apec', 'monster.': 'Monster', 'jobteaser.': 'JobTeaser', 'leboncoin.': 'Leboncoin' };
 function siteDe(url) { const h = (() => { try { return new URL(url).hostname; } catch { return ''; } })(); const k = Object.keys(SITES).find((x) => h.includes(x)); return k ? SITES[k] : (h ? h.replace(/^www\./, '') : ''); }
@@ -574,12 +621,15 @@ async function geocoder(q) {
 async function enregistrerAjout() {
   const titre = $('#mTitre').value.trim();
   if (!titre) return toast("Indique au moins l'intitulé du poste.");
+  const lien = $('#mUrl').value.trim();
+  const deja = lien && S.manuelles.find((x) => !x.supprime && x.url === lien);
+  if (deja) { fermer(); toast('Cette offre est déjà dans ta liste.'); return; }
   const ville = $('#mVille').value.trim();
   const g = ville ? await geocoder(ville) : null;
   const o = {
     id: 'M' + uid(), source: siteDe($('#mUrl').value.trim()) || 'Ajout manuel', manuel: true, intitule: titre, entreprise: $('#mEnt').value.trim(),
     description: $('#mDesc').value.trim(), lieu: ville, lat: g?.lat || null, lng: g?.lng || null,
-    typeContrat: $('#mContrat').value, url: $('#mUrl').value.trim(), dateCreation: maintenant(), maj: maintenant(),
+    typeContrat: $('#mContrat').value, salaire: $('#mSal').value.trim(), url: lien, dateCreation: maintenant(), maj: maintenant(),
   };
   S.manuelles.push(o);
   S.offres[o.id] = { etat: 'gardee', vue: maintenant(), m: maintenant() };

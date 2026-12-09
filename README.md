@@ -32,6 +32,14 @@ offres du jour (Adzuna) dans un cercle réglable autour de la maison, suivi des 
 - **iPhone** : ouvrir l'adresse dans Safari → bouton Partager → *Sur l'écran d'accueil*.
 - **PC** : ouvrir l'adresse dans Chrome ou Edge → icône « Installer » dans la barre d'adresse (ou simple favori).
 
+## Offres Indeed
+
+Indeed n'a pas d'API publique : l'appli ne va pas chercher ses offres toute seule. Elle propose :
+- dans l'onglet **Offres**, des recherches prêtes (Indeed, France Travail, LinkedIn, Hellowork) pour chaque métier, dans le cercle autour de la maison ;
+- sur **ordinateur**, le bouton **« ➕ Ma recherche d'emploi »** à glisser une fois dans la barre de favoris : sur une offre Indeed, un clic l'envoie dans l'appli avec le poste, l'entreprise, la ville, le contrat, le salaire et le texte complet de l'annonce ;
+- sur **iPhone**, Partager → Copier dans l'offre Indeed, puis « ＋ Ajouter une offre » et coller ;
+- les **alertes e-mail Indeed** (sur la page de résultats) pour recevoir chaque jour les nouvelles offres.
+
 ## Le cercle de recherche
 
 Réglages → Zone de recherche : taper l'adresse de la maison puis « Centrer », ou déplacer le point sur la carte, et régler le rayon (2 à 80 km). Le filtre s'applique immédiatement, sans attendre le lendemain. Les offres sont récupérées dans un rayon de 60 km autour de Bordeaux (`adzuna` dans `config.json`) : agrandir `rayonKm` si le cercle de l'appli va plus loin.
