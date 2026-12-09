@@ -32,6 +32,9 @@ const motsCles = (config.motsCles || []).filter(Boolean);
 const employeurs = (config.employeurs || []).filter(Boolean);
 const motsEmployeur = (nom) => motsSignificatifs(nom).slice(0, 2);
 const estEmployeur = (nom, texte) => contientMots(texte, motsEmployeur(nom));
+// Chez un employeur suivi, on ne garde que les postes administratifs, de gestion et de finance (ou les métiers de Claire)
+const TERTIAIRE = /\b(assistant|assistante|administrati|gestionnaire|gestion|comptab|recouvrement|contentieux|affaires speciales|credit|adv|administration des ventes|secretaire|office manager|ressources humaines|rh|paie|controleur de gestion|financ|juridique|accueil|back office|facturation|tresorerie|relation client|charge de clientele|protection sociale|cotisations|prestations)/;
+const posteTertiaire = (titre) => TERTIAIRE.test(norm(titre)) || motsCles.some((e) => contientMots(titre, motsSignificatifs(e)));
 const demo = !(motsCles.length || config.codesROME?.length);
 const joursMax = Number(config.publieeDepuis || 31);
 
@@ -142,6 +145,7 @@ async function eures() {
           // (si l'employeur est indiqué, c'est lui qui compte : une simple mention dans le texte ne suffit pas)
           const nomEmp = sansHtml(x.employer?.name || '');
           if (nomEmp && !/non renseign/i.test(nomEmp) ? !estEmployeur(employeur, nomEmp) : !contientSuite(`${x.title} ${x.description}`, motsEmployeur(employeur))) continue;
+          if (!posteTertiaire(x.title)) continue;
           const g = gardees.get(x.id); if (g) { g.employeur = employeur; continue; }
           gardees.set(x.id, { brut: x, expr, employeur });
           continue;
@@ -478,6 +482,7 @@ async function jooble() {
       let n = 0;
       for (const o of j.jobs || []) {
         if (o.company ? !estEmployeur(nom, o.company) : !contientSuite(`${o.title} ${sansHtml(o.snippet)}`, motsEmployeur(nom))) continue;
+        if (!posteTertiaire(o.title)) continue;
         n++;
         const villeNom = String(o.location || '').split(',')[0].replace(/\(\d+\)/, '').trim();
         const ville = villeNom ? await geocoderVille(villeNom) : null;
