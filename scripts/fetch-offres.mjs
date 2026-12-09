@@ -701,11 +701,11 @@ const raisonsLecture = {};
 const noterRaison = (url, r) => { let h = ''; try { h = new URL(url).hostname.replace(/^www\./, ''); } catch {} const k = `${h} : ${r}`; raisonsLecture[k] = (raisonsLecture[k] || 0) + 1; };
 // Lecture de secours : le bloc de la page qui ressemble à la description de l'offre
 function texteDeSecours(html) {
-  let h = String(html).replace(/<(script|style|noscript|svg|nav|header|footer|aside|form)\b[\s\S]*?<\/\1>/gi, ' ');
+  let h = String(html).replace(/<(script|style|noscript|svg|nav|header|footer|aside|form)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<img\b[^>]*>/gi, ' ');
   const blocs = [];
   for (const m of h.matchAll(/<(div|section|article|main)\b[^>]*(?:class|id)=["'][^"']*(descri|detail|offre|annonce|job|mission|poste|content)[^"']*["'][^>]*>/gi)) {
     // On prend le texte qui suit l'ouverture du bloc, borné à 20 000 caractères de HTML
-    const morceau = h.slice(m.index, m.index + 20000);
+    const morceau = h.slice(m.index, m.index + 20000).replace(/<[^>]*$/, '');
     const t = htmlVersTexte(morceau).replace(/\n{3,}/g, '\n\n').trim();
     const paragraphes = (morceau.match(/<(p|li)\b/gi) || []).length;
     if (t.length > 400 && paragraphes >= 3) blocs.push({ t, score: paragraphes * 50 + Math.min(t.length, 6000) });
@@ -715,8 +715,9 @@ function texteDeSecours(html) {
   const propre = blocs[0].t.split('\n').map((l) => l.replace(/[ \t]{2,}/g, ' ').trim())
     .filter((l) => l && l !== '-' && !/^-?\s*(retour recherche|exporter en pdf|imprimer|partager sur|ajouter au panier|signaler|aide contextuelle|fermer|×)/i.test(l))
     .join('\n');
+  const entites = (t) => t.replace(/&#0*39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
   if (/page non trouv|n'existe pas|erreur 404|offre (n'est plus|a été) (disponible|pourvue|dépubliée)/i.test(propre.slice(0, 600))) return null;
-  return { description: propre.slice(0, 8000).replace(/\n/g, '<br>') };
+  return { description: entites(propre).slice(0, 8000).replace(/\n/g, '<br>') };
 }
 async function lireAnnonce(url) {
   const ctrl = new AbortController(); const minuteur = setTimeout(() => ctrl.abort(), 12000);
@@ -736,7 +737,8 @@ async function lireAnnonce(url) {
   } catch (e) { noterRaison(url, e.name === 'AbortError' ? 'trop lente' : 'injoignable'); return null; } finally { clearTimeout(minuteur); }
 }
 {
-  const aCompleter = offres.filter((o) => /^Jooble|alerte e-mail/.test(o.source || ''));
+  // Les pages Jooble refusent la lecture (403) : seules les annonces des alertes e-mail sont complétées
+  const aCompleter = offres.filter((o) => /alerte e-mail/.test(o.source || ''));
   let repris = 0, lus = 0, echecs = 0;
   const file = [];
   for (const o of aCompleter) {
