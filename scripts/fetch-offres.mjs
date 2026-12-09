@@ -254,7 +254,7 @@ async function lirePageCsp(url) {
   if (!r.ok) throw new Error(`Choisir le Service Public ${r.status} sur ${url.replace(CSP, '')}`);
   return r.text();
 }
-const COLLECTIVITE = /\b(mairie|ville|commune|ccas|cias|sivom|sivu|syndicat|communaute|metropole|departement|conseil departemental|conseil regional|region|centre de gestion|cdg|epci|office|agglomeration)\b/;
+const COLLECTIVITE = /\b(mairie|ville|commune|ccas|cias|sivom|sivu|syndicat|communaute|metropole|departement|conseil departemental|conseil regional|region|centre de gestion|cdg|cnfpt|epci|office|agglomeration)\b/;
 async function servicePublicEnDirect() {
   if (!motsCles.length) return [];
   // Les offres publiques restent en ligne jusqu'à la date limite : on remonte à 45 jours
@@ -305,7 +305,8 @@ async function servicePublicEnDirect() {
       const corps = debut >= 0 ? htmlVersTexte(html.slice(debut, fin > debut ? fin : debut + 30000)).replace(/\n{3,}/g, '\n\n').trim() : '';
       const versant = valeurApres('Fonction publique') || champs['fonction publique'] || '';
       const employeurChamp = champs.employeur || valeurApres('Employeur');
-      const suffixe = (r.titre.match(/\s[-–]\s([^-–]+)$/) || [])[1] || '';
+      // Employeur écrit en fin d'intitulé : « … - MAIRIE DE SAINT-JEAN-D'ILLAC » (les tirets du nom sont gardés)
+      const suffixe = (r.titre.match(/\s[-–]\s((?:(?!\s[-–]\s).)+)$/) || [])[1] || '';
       const employeur = suffixe && COLLECTIVITE.test(norm(suffixe)) ? suffixe.trim() : employeurChamp;
       const nature = valeurApres('Nature de l’emploi') || valeurApres("Nature de l'emploi");
       const limiteCand = valeurApres('Date limite de candidature');
