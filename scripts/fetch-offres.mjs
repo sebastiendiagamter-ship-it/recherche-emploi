@@ -685,18 +685,23 @@ function trouverJobPosting(html) {
   }
   return null;
 }
+const raisonsLecture = {};
+const noterRaison = (url, r) => { let h = ''; try { h = new URL(url).hostname.replace(/^www\./, ''); } catch {} const k = `${h} : ${r}`; raisonsLecture[k] = (raisonsLecture[k] || 0) + 1; };
 async function lireAnnonce(url) {
   const ctrl = new AbortController(); const minuteur = setTimeout(() => ctrl.abort(), 12000);
   try {
     const r = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; recherche-emploi/1.0)', 'Accept-Language': 'fr-FR,fr' } });
-    if (!r.ok || !/html/i.test(r.headers.get('content-type') || '')) return null;
-    const jp = trouverJobPosting(await r.text());
-    if (!jp) return null;
+    if (!r.ok) { noterRaison(r.url || url, 'erreur ' + r.status); return null; }
+    if (!/html/i.test(r.headers.get('content-type') || '')) { noterRaison(r.url || url, 'pas une page'); return null; }
+    const html = await r.text();
+    const jp = trouverJobPosting(html);
+    if (!jp) { noterRaison(r.url || url, /window\.location|http-equiv=["']?refresh/i.test(html) ? 'redirection en JavaScript' : 'pas de fiche JobPosting'); return null; }
     const texte = htmlVersTexte(jp.description).replace(/\n{3,}/g, '\n\n').trim();
-    if (texte.length < 300) return null;
+    if (texte.length < 300) { noterRaison(r.url || url, 'texte trop court'); return null; }
+    noterRaison(r.url || url, 'lue');
     const lieu = [].concat(jp.jobLocation || [])[0]?.address;
     return { texte, entreprise: jp.hiringOrganization?.name || '', ville: lieu?.addressLocality || '', cp: lieu?.postalCode || '' };
-  } catch { return null; } finally { clearTimeout(minuteur); }
+  } catch (e) { noterRaison(url, e.name === 'AbortError' ? 'trop lente' : 'injoignable'); return null; } finally { clearTimeout(minuteur); }
 }
 {
   const aCompleter = offres.filter((o) => /^Jooble|alerte e-mail/.test(o.source || ''));
@@ -726,7 +731,7 @@ async function lireAnnonce(url) {
   await Promise.all([ouvrier(), ouvrier(), ouvrier(), ouvrier()]);
   const msg = `${aCompleter.length} annonces à compléter : ${repris} déjà connues, ${lus} lues sur le site, ${echecs} sans texte lisible${file.length > max ? `, ${file.length - max} reportées à demain` : ''}`;
   console.log('Texte complet : ' + msg);
-  etat['Texte complet'] = { detail: [msg] };
+  etat['Texte complet'] = { detail: [msg, ...Object.entries(raisonsLecture).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${k} (${n})`)] };
 }
 
 /* ---------- Exclusions posées dans l'appli (fenêtre « Pourquoi écarter ? ») ---------- */
