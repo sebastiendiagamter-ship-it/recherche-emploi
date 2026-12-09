@@ -1195,18 +1195,28 @@ async function copierTexte(t) {
     let ok = false; try { ok = document.execCommand('copy'); } catch {} z.remove(); return ok;
   }
 }
+// Ouvre l'application Claude (Mac / PC) avec la consigne déjà écrite, grâce au lien claude://.
+// Sur iPhone / Android, le lien https ouvre l'application Claude si elle est installée.
+const SUR_ORDI = !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function lienClaude(prompt) {
+  const q = prompt.length <= 13500 ? '?q=' + encodeURIComponent(prompt) : '';
+  return (SUR_ORDI ? 'claude://claude.ai/new' : 'https://claude.ai/new') + q;
+}
+function ouvrirClaude(prompt) {
+  const url = lienClaude(prompt);
+  if (SUR_ORDI) location.href = url; else window.open(url, '_blank', 'noopener');
+}
 function aideClaudeHTML(cle, prompt, ou) {
   CONSIGNES[cle] = prompt;
-  const url = prompt.length < 6000 ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : 'https://claude.ai/new';
+  const pre = prompt.length <= 13500;
   return `<div class="bandeau info aide-claude" id="aide-${cle}" style="margin-top:10px">
-    <b>La consigne pour Claude est copiée.</b>
+    <b>Claude s’ouvre${pre ? ' avec la consigne déjà écrite' : ''}.</b>
     <ol style="margin:8px 0 10px;padding-left:20px;line-height:1.7">
-      <li><a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir Claude ↗</a></li>
-      <li>${prompt.length < 6000 ? 'La consigne est déjà écrite dans Claude ; sinon colle-la' : 'Colle la consigne'} (⌘V sur Mac, Ctrl+V sur PC, appui long puis « Coller » sur iPhone) et envoie.</li>
+      <li>${pre ? 'Vérifie la consigne dans Claude et envoie-la' : 'Colle la consigne dans Claude (⌘V) et envoie-la'} (elle est aussi copiée).</li>
       <li>Copie la réponse de Claude et colle-la ${ou}.</li>
     </ol>
     <button class="btn mini" data-act="copierConsigne" data-v="${esc(cle)}">Recopier la consigne</button>
-    <span class="sous" style="margin-left:8px">Astuce : avec une clé Claude dans Réglages, la lettre s'écrit directement ici.</span>
+    <a class="sous" style="margin-left:8px" href="${esc('https://claude.ai/new' + (pre ? '?q=' + encodeURIComponent(prompt) : ''))}" target="_blank" rel="noopener">L’application ne s’est pas ouverte ? Ouvrir dans le navigateur</a>
   </div>`;
 }
 async function claude(type, id, bouton) {
@@ -1216,6 +1226,7 @@ async function claude(type, id, bouton) {
     const ok = await copierTexte(prompt);
     document.getElementById('aide-' + type)?.remove();
     bouton.closest('.actions').insertAdjacentHTML('afterend', aideClaudeHTML(type, prompt, 'dans la case ci-dessus'));
+    ouvrirClaude(prompt);
     if (!ok) toast('Copie automatique impossible : utilise « Recopier la consigne ».', 5000);
     return;
   }
@@ -1339,6 +1350,7 @@ async function etudierCV(bouton) {
     const d = $('#reponseAnalyse')?.closest('details'); if (d) d.open = true;
     document.getElementById('aide-cv')?.remove();
     bouton.insertAdjacentHTML('afterend', aideClaudeHTML('cv', prompt, 'dans « Réponse de Claude »'));
+    ouvrirClaude(prompt);
     return;
   }
   const txt = bouton.innerHTML; bouton.disabled = true; bouton.innerHTML = '<span class="spin"></span> Claude étudie ton CV…';
