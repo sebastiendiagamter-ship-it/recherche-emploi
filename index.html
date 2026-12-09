@@ -88,6 +88,11 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 .tag{font-size:12.5px;background:#EEF0F5;color:#4A5370;border-radius:8px;padding:2px 8px;font-weight:700}
 .tag.pri{background:var(--pri-soft);color:var(--pri)}
 .tag.ok{background:var(--ok-soft);color:var(--ok)}
+.cases-mots{display:flex;flex-wrap:wrap;gap:6px}
+.cases-mots .mot{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.cases-mots .mot input{width:auto;margin:0;accent-color:var(--ink)}
+.cases-mots .mot:has(input:checked){background:var(--ink);color:#fff;border-color:var(--ink)}
+.cases-mots .mot:has(input:checked) .sous{color:#C9CEDC}
 .lien-x{border:0;background:none;color:inherit;cursor:pointer;padding:0 0 0 4px;font-size:12px;opacity:.7}
 .tag.src{background:#EEF0F5;color:#4A5370}
 .tag.nouv{background:var(--or-soft);color:var(--or-fonce);font-weight:700}
@@ -780,6 +785,17 @@ function ouvrirOffre(id) {
 
 /* ----- Écarter une annonce : pourquoi ? ----- */
 const sansGenre = (t) => String(t || '').replace(/\((?:[hfx]\s*\/\s*)+[hfx]\)|\b[hfx]\s*\/\s*[hfx](?:\s*\/\s*[hfx])?\b|\(f\/h\/d\)|\bcdi\b|\bcdd\b|-\s*bordeaux.*$/gi, '').replace(/\s{2,}/g, ' ').replace(/[\s\-–(]+$/, '').trim();
+// Mots significatifs d'un intitulé, pour les cases de la fenêtre « Pourquoi écarter ? »
+const MOTS_OUTILS = new Set(['de', 'des', 'du', 'la', 'le', 'les', 'en', 'et', 'au', 'aux', 'un', 'une', 'pour', 'dans', 'sur', 'avec', 'par', 'ou', 'chez', 'son', 'sa', 'ses', 'h', 'f', 'x', 'hf', 'fh', 'e', 'cdi', 'cdd', 'temps', 'plein', 'partiel', 'bordeaux', 'gironde', 'mairie', 'ville', 'commune']);
+function motsIntitule(t) {
+  const vus = new Set();
+  return sansGenre(t).toLowerCase().replace(/\(.*?\)/g, ' ').split(/[^a-zà-ÿ0-9']+/i)
+    .map((m) => m.replace(/^[ldj]'/, '')).filter((m) => m.length >= 3 && !MOTS_OUTILS.has(norm(m)) && !vus.has(norm(m)) && vus.add(norm(m))).slice(0, 10);
+}
+function nbAvecMot(m, sauf) {
+  const n = norm(m);
+  return toutesOffres().filter((x) => x.id !== sauf && x.score >= 0 && dansZone(x) && norm(x.intitule).includes(n)).length;
+}
 function ouvrirEcarter(id) {
   const o = trouverOffre(id); if (!o) return;
   const dist = o.lat ? Math.round(distanceKm(S.zone, o)) : null;
@@ -789,7 +805,13 @@ function ouvrirEcarter(id) {
   ouvrir(`
     <div class="f-entete"><div><h2>Pourquoi écarter cette annonce ?</h2><div class="sous">${esc(o.intitule)} · ${esc(o.entreprise || 'Entreprise non précisée')}</div></div><button class="fermer" data-act="fermer">×</button></div>
     <p class="hint" style="margin-top:0">Coche ce qui ne te va pas : les annonces qui ont le même défaut ne seront plus affichées, ni récupérées par le robot. Tout se modifie dans Réglages → « Ce que je ne veux plus voir ».</p>
-    ${opt('metier', 'Ce métier ne m’intéresse pas', `<span class="sous" style="display:block;font-weight:400">Masquer les annonces dont l’intitulé contient :</span><input id="exMots" value="${esc(sansGenre(o.intitule).toLowerCase())}" style="margin-top:6px" oninput="this.closest('label').querySelector('[data-raison]').checked = true">`)}
+    <div class="metier" style="display:block;cursor:default">
+      <div style="font-weight:700;margin-bottom:6px">Ces mots de l’intitulé ne m’intéressent pas</div>
+      <div class="cases-mots">${motsIntitule(o.intitule).map((m) => `<label class="mot"><input type="checkbox" data-mot="${esc(m)}"> ${esc(m)} <span class="sous">(${nbAvecMot(m, o.id)} autre${nbAvecMot(m, o.id) > 1 ? 's' : ''})</span></label>`).join('')}</div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:10px 0 0"><input type="checkbox" data-raison="metier" style="width:auto"> ou l’expression entière :</label>
+      <input id="exMots" value="${esc(sansGenre(o.intitule).toLowerCase())}" style="margin-top:6px;width:100%" oninput="document.querySelector('[data-raison=metier]').checked = true">
+      <p class="hint">Le chiffre indique combien d’autres annonces de ta zone seraient masquées.</p>
+    </div>
     ${o.entreprise ? opt('employeur', `Je ne veux pas travailler chez <b>${esc(o.entreprise)}</b>`) : ''}
     ${o.typeContrat && o.typeContrat !== 'CDI' ? opt('contrat', `Pas de contrat <b>${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</b>`) : ''}
     ${partiel ? opt('partiel', 'Pas de <b>temps partiel</b>') : ''}
@@ -807,6 +829,7 @@ function confirmerEcarter(id) {
   const p = S.profil, avant = toutesOffres().filter((x) => x.score >= 0 && dansZone(x)).length;
   const ajouterListe = (champ, val) => { const l = String(p[champ] || '').split(',').map((x) => x.trim()).filter(Boolean); if (val && !l.some((x) => norm(x) === norm(val))) l.push(val); p[champ] = l.join(', '); };
   const regles = [];
+  for (const el of document.querySelectorAll('[data-mot]:checked')) { ajouterListe('exclure', el.dataset.mot); regles.push(`mot « ${el.dataset.mot} »`); }
   if (coche('metier')) { const m = ($('#exMots')?.value || '').trim().toLowerCase(); if (m.length >= 3) { ajouterListe('exclure', m); regles.push(`intitulé « ${m} »`); } }
   if (coche('employeur') && o.entreprise) { ajouterListe('exclEmployeurs', o.entreprise.trim()); regles.push(o.entreprise.trim()); }
   if (coche('contrat') && o.typeContrat) { p.exclContrats = [...new Set([...(p.exclContrats || []), o.typeContrat])]; regles.push(CONTRATS[o.typeContrat] || o.typeContrat); }
@@ -1119,15 +1142,37 @@ ${offre}${cv}${atouts}`;
 === OFFRE ===
 ${offre}${cv}${atouts}`;
 }
+// Sans clé API : la consigne est copiée et un encadré guide pas à pas (un vrai lien marche partout,
+// même dans l'appli installée sur l'écran d'accueil où l'ouverture automatique est souvent bloquée).
+const CONSIGNES = {};
+async function copierTexte(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {
+    const z = document.createElement('textarea'); z.value = t; z.style.position = 'fixed'; z.style.opacity = '0'; document.body.appendChild(z); z.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {} z.remove(); return ok;
+  }
+}
+function aideClaudeHTML(cle, prompt, ou) {
+  CONSIGNES[cle] = prompt;
+  const url = prompt.length < 6000 ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : 'https://claude.ai/new';
+  return `<div class="bandeau info aide-claude" id="aide-${cle}" style="margin-top:10px">
+    <b>La consigne pour Claude est copiée.</b>
+    <ol style="margin:8px 0 10px;padding-left:20px;line-height:1.7">
+      <li><a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir Claude ↗</a></li>
+      <li>${prompt.length < 6000 ? 'La consigne est déjà écrite dans Claude ; sinon colle-la' : 'Colle la consigne'} (⌘V sur Mac, Ctrl+V sur PC, appui long puis « Coller » sur iPhone) et envoie.</li>
+      <li>Copie la réponse de Claude et colle-la ${ou}.</li>
+    </ol>
+    <button class="btn mini" data-act="copierConsigne" data-v="${esc(cle)}">Recopier la consigne</button>
+    <span class="sous" style="margin-left:8px">Astuce : avec une clé Claude dans Réglages, la lettre s'écrit directement ici.</span>
+  </div>`;
+}
 async function claude(type, id, bouton) {
   const c = trouverCand(id); if (!c) return;
   const prompt = promptPour(type, c);
   if (!D.claudeCle) {
-    // Sans clé : on copie la consigne et on ouvre Claude (compte habituel)
-    if (navigator.clipboard) navigator.clipboard.writeText(prompt).catch(() => {});
-    const url = prompt.length < 6000 ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : 'https://claude.ai/new';
-    window.open(url, '_blank', 'noopener');
-    toast('Consigne copiée et Claude ouvert. Recopie ensuite la réponse ici.', 5000);
+    const ok = await copierTexte(prompt);
+    document.getElementById('aide-' + type)?.remove();
+    bouton.closest('.actions').insertAdjacentHTML('afterend', aideClaudeHTML(type, prompt, 'dans la case ci-dessus'));
+    if (!ok) toast('Copie automatique impossible : utilise « Recopier la consigne ».', 5000);
     return;
   }
   const txt = bouton.innerHTML; bouton.disabled = true; bouton.innerHTML = '<span class="spin"></span> Rédaction…';
@@ -1246,10 +1291,10 @@ async function etudierCV(bouton) {
   const prompt = promptAnalyseCV(avecFichier);
   if (!D.claudeCle) {
     if (avecFichier) return toast('Ce CV scanné demande une clé API Claude (plus bas) ou le texte du CV collé à la main.', 5000);
-    if (navigator.clipboard) navigator.clipboard.writeText(prompt).catch(() => {});
-    window.open(prompt.length < 6000 ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : 'https://claude.ai/new', '_blank', 'noopener');
+    await copierTexte(prompt);
     const d = $('#reponseAnalyse')?.closest('details'); if (d) d.open = true;
-    toast('Consigne copiée et Claude ouvert. Colle ensuite sa réponse dans « Réponse de Claude ».', 6000);
+    document.getElementById('aide-cv')?.remove();
+    bouton.insertAdjacentHTML('afterend', aideClaudeHTML('cv', prompt, 'dans « Réponse de Claude »'));
     return;
   }
   const txt = bouton.innerHTML; bouton.disabled = true; bouton.innerHTML = '<span class="spin"></span> Claude étudie ton CV…';
@@ -1749,6 +1794,7 @@ document.addEventListener('click', (e) => {
     case 'statut': changerStatut(trouverCand(id), v); break;
     case 'relancer': { const c = trouverCand(id); (c.relances ||= []).push(maintenant()); noter('relance', c.id); c.maj = maintenant(); enregistrer(); ouvrirCandidature(c.id); toast('Relance notée.'); break; }
     case 'claude': claude(el.dataset.type, id, el); break;
+    case 'copierConsigne': copierTexte(CONSIGNES[v] || '').then((ok) => toast(ok ? 'Consigne copiée.' : 'Copie impossible.')); break;
     case 'copier': { const t = $(`#fenetre textarea[data-champ="${el.dataset.champ}"]`).value; navigator.clipboard.writeText(t).then(() => toast('Copié.'), () => toast('Copie impossible.')); break; }
     case 'imprimer': imprimerLettre(trouverCand(id)); break;
     case 'supprimerCand': if (confirm('Supprimer cette candidature ?')) { const c = trouverCand(id); c.supprime = true; c.maj = maintenant(); enregistrer(); fermer(); } break;
