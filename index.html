@@ -93,6 +93,22 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 .cases-mots .mot input{width:auto;margin:0;accent-color:var(--ink)}
 .cases-mots .mot:has(input:checked){background:var(--ink);color:#fff;border-color:var(--ink)}
 .cases-mots .mot:has(input:checked) .sous{color:#C9CEDC}
+.dev-src{border-top:1px solid #EEF0F5;padding:8px 0}
+.dev-src summary{cursor:pointer;font-size:14.5px}
+.dev-pre{background:#F6F7FA;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;margin:8px 0 0;max-height:320px;overflow:auto}
+.dev-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.dev-grille div{background:#F6F7FA;border-radius:10px;padding:10px 12px}
+.dev-grille b{display:block;font-size:22px}
+.dev-grille span{font-size:12.5px;color:var(--muted)}
+.dev-table{display:flex;flex-direction:column;font-size:13.5px;max-height:380px;overflow:auto}
+.dev-table>div{display:grid;grid-template-columns:150px 170px 1fr;gap:10px;padding:6px 0;border-top:1px solid #EEF0F5}
+.dev-table span{color:var(--muted)}
+.dev-table em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
+.dev-ok{color:var(--ok)} .dev-err{color:var(--bad)} .dev-cours{color:var(--or-fonce)}
+@media (max-width:640px){.dev-table>div{grid-template-columns:1fr}}
+.nav a[hidden]{display:none!important}
+.interrupteur{display:flex;gap:10px;align-items:center;font-weight:600}
+.interrupteur input{width:auto}
 .lien-x{border:0;background:none;color:inherit;cursor:pointer;padding:0 0 0 4px;font-size:12px;opacity:.7}
 .tag.src{background:#EEF0F5;color:#4A5370}
 .tag.nouv{background:var(--or-soft);color:var(--or-fonce);font-weight:700}
@@ -241,6 +257,7 @@ ul.sources{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
     <a href="#offres" data-vue="offres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Offres</span><span class="badge" id="bOffres" hidden></span></a>
     <a href="#candidatures" data-vue="candidatures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg><span>Candidatures</span><span class="badge" id="bCand" hidden></span></a>
     <a href="#bilan" data-vue="bilan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Bilan</span></a>
+    <a href="#dev" data-vue="dev" id="navDev" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg><span>Dév.</span></a>
     <a href="#reglages" data-vue="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></a>
   </nav>
   <main id="vue"></main>
@@ -343,6 +360,17 @@ function enregistrer({ reglages = false, sync = true } = {}) {
 }
 const enregistrerAppareil = () => localStorage.setItem(CLE_APPAREIL, JSON.stringify(D));
 
+// Journal technique du mode développeur : actions et erreurs, gardé sur l'appareil (100 dernières lignes)
+const CLE_JDEV = 'rechercheEmploi.journalDev';
+function journalDev(niveau, msg) {
+  try {
+    const l = JSON.parse(localStorage.getItem(CLE_JDEV) || '[]');
+    l.push({ d: new Date().toISOString(), n: niveau, m: String(msg).slice(0, 400) });
+    localStorage.setItem(CLE_JDEV, JSON.stringify(l.slice(-100)));
+  } catch { /* stockage plein ou indisponible */ }
+}
+window.addEventListener('error', (e) => journalDev('erreur', `${e.message} (${String(e.filename || '').split('/').pop()}:${e.lineno})`));
+window.addEventListener('unhandledrejection', (e) => journalDev('erreur', e.reason?.message || e.reason));
 function noter(t, id, d = maintenant()) {
   const unique = t !== 'relance';
   if (unique && S.journal.some((e) => e.t === t && e.id === id)) return;
@@ -413,10 +441,12 @@ async function chargerOffres() {
     if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     META = j; OFFRES = j.offres || []; ERREUR_OFFRES = '';
+    journalDev('info', `Annonces chargées : ${OFFRES.length} (passage du ${fmtDateHeure(j.genere)})`);
     reprendreIdsFusionnes();
     majNouveautes();
   } catch (e) {
     ERREUR_OFFRES = "Impossible de lire le fichier des offres (data/offres.json).";
+    journalDev('erreur', 'Lecture de data/offres.json impossible : ' + e.message);
   }
 }
 // Quand le robot fusionne deux annonces identiques, l'état (gardée, écartée…) et les candidatures
@@ -552,7 +582,7 @@ function router() {
     return;
   }
   const v = (location.hash || '#offres').slice(1);
-  vueCourante = ['offres', 'candidatures', 'bilan', 'reglages'].includes(v) ? v : 'offres';
+  vueCourante = ['offres', 'candidatures', 'bilan', 'reglages', ...(D.dev ? ['dev'] : [])].includes(v) ? v : 'offres';
   document.querySelectorAll('nav.nav a').forEach((a) => a.classList.toggle('on', a.dataset.vue === vueCourante));
   rendre();
   window.scrollTo(0, 0);
@@ -560,14 +590,103 @@ function router() {
 function rendre() {
   for (const m of [carteOffres, carteZone]) if (m) { try { m.stop(); m.off(); m.remove(); } catch { /* carte déjà détruite */ } }
   carteOffres = null; carteZone = null;
-  ({ offres: vueOffres, candidatures: vueCandidatures, bilan: vueBilan, reglages: vueReglages })[vueCourante]();
+  ({ offres: vueOffres, candidatures: vueCandidatures, bilan: vueBilan, reglages: vueReglages, dev: vueDev })[vueCourante]();
   majBadges();
+  $('#navDev').hidden = !D.dev;
 }
 function majBadges() {
   const n = toutesOffres().filter((o) => o.score >= 0 && dansZone(o) && !etatOffre(o.id) && !S.offres[o.id]?.vue).length;
   const b = $('#bOffres'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
   const r = candidaturesActives().filter(aRelancer).length;
   const b2 = $('#bCand'); b2.hidden = !r; b2.textContent = r;
+}
+
+/* ================= MODE DÉVELOPPEUR ================= */
+const LIB_JOURNAL = { vue: 'Annonce ouverte', gardee: 'Annonce gardée', envoi: 'Candidature envoyée', relance: 'Relance', entretien: 'Entretien' };
+async function ghPublic(chemin) {
+  const r = await fetch('https://api.github.com' + chemin, { headers: { Accept: 'application/vnd.github+json', ...(D.ghJeton ? { Authorization: 'Bearer ' + D.ghJeton } : {}) } });
+  if (!r.ok) throw new Error('GitHub ' + r.status);
+  return r.json();
+}
+const duree = (a, b) => { const s = Math.max(0, Math.round((new Date(b) - new Date(a)) / 1000)); return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}` : `${s} s`; };
+const taille = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.round(n / 1024) + ' Ko');
+function vueDev() {
+  const etat = META?.etat || {};
+  const zone = toutesOffres().filter((o) => dansZone(o));
+  const parSource = {};
+  for (const o of OFFRES) for (const g of new Set(sourcesOffre(o).map((x) => x.groupe))) parSource[g] = (parSource[g] || 0) + 1;
+  const jdev = (() => { try { return JSON.parse(localStorage.getItem(CLE_JDEV) || '[]'); } catch { return []; } })();
+  const titreDe = (id) => trouverOffre(id)?.intitule || S.candidatures.find((c) => c.id === id)?.offre?.intitule || id;
+  const stockage = [CLE_ETAT, CLE_APPAREIL, CLE_JDEV].map((k) => [k, (localStorage.getItem(k) || '').length]);
+  const p = S.profil;
+  $('#vue').innerHTML = `
+    <div class="entete"><div><h1>Mode développeur</h1><div class="sous">Ce qui se passe dans le robot et dans l'appli. Rien ici n'est modifiable sans le vouloir.</div></div>
+      <button class="btn" data-act="devRafraichir">↻ Actualiser</button></div>
+
+    <div class="carte"><h2>Robot : derniers passages</h2>
+      <div id="devRuns" class="sous">Chargement depuis GitHub…</div>
+      <div class="actions" style="margin-top:10px"><button class="btn pri" data-act="lancerRecherche">🔄 Lancer une recherche maintenant</button>
+        <a class="btn" href="https://github.com/${esc(depotGitHub())}/actions/workflows/offres.yml" target="_blank" rel="noopener">Ouvrir sur GitHub ↗</a></div>
+    </div>
+
+    <div class="carte"><h2>Dernier passage : sources</h2>
+      <p class="sous" style="margin-top:0">${META?.genere ? `Fichier produit le ${esc(fmtDateHeure(META.genere))} · ${OFFRES.length} annonces · sources : ${esc((META.sources || []).join(', '))}` : 'Pas encore de fichier d’annonces.'}</p>
+      ${Object.entries(etat).map(([nom, e]) => {
+        const det = Array.isArray(e.detail) ? e.detail : e.detail ? [e.detail] : [];
+        return `<details class="dev-src"><summary><b>${esc(nom)}</b> · ${e.erreur ? `<span class="dev-err">erreur</span>` : e.offres == null ? 'rapport' : `${e.offres} annonce${e.offres > 1 ? 's' : ''}`}${e.repris ? ` · ${e.repris} reprises de la veille` : ''}</summary>
+          ${e.erreur ? `<pre class="dev-pre dev-err">${esc(e.erreur)}</pre>` : ''}${det.length ? `<pre class="dev-pre">${esc(det.join('\n'))}</pre>` : ''}</details>`;
+      }).join('') || '<p class="sous">Aucun rapport.</p>'}
+    </div>
+
+    <div class="carte"><h2>Annonces</h2>
+      <div class="dev-grille">
+        <div><b>${OFFRES.length}</b><span>dans le fichier</span></div>
+        <div><b>${zone.length}</b><span>dans le cercle (${S.zone.rayon} km)</span></div>
+        <div><b>${zone.filter((o) => o.score < 0).length}</b><span>masquées par les règles</span></div>
+        <div><b>${NOUVELLES.size}</b><span>nouvelles au dernier passage</span></div>
+        <div><b>${Object.values(S.offres).filter((x) => x.etat === 'gardee').length}</b><span>gardées</span></div>
+        <div><b>${Object.values(S.offres).filter((x) => x.etat === 'ecartee').length}</b><span>écartées</span></div>
+      </div>
+      <pre class="dev-pre">${esc(Object.entries(parSource).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g.padEnd(28)} ${n}`).join('\n'))}</pre>
+      <details class="dev-src"><summary><b>Recherche du robot</b> · ${(META?.motsCles || []).length} métiers</summary><pre class="dev-pre" id="devConfig">${esc((META?.motsCles || []).join('\n'))}</pre></details>
+      <details class="dev-src"><summary><b>Règles d'exclusion</b> (profil)</summary><pre class="dev-pre">${esc([`Mots : ${p.exclure || '–'}`, `Employeurs : ${p.exclEmployeurs || '–'}`, `Contrats : ${(p.exclContrats || []).join(', ') || '–'}`, `Temps partiel : ${p.exclPartiel ? 'exclu' : 'accepté'}`, `Sites : ${(p.exclSites || []).join(', ') || '–'}`].join('\n'))}</pre></details>
+    </div>
+
+    <div class="carte"><h2>Activité de Claire</h2>
+      ${S.journal.length ? `<div class="dev-table">${S.journal.slice(-40).reverse().map((e) => `<div><span>${esc(fmtDateHeure(e.d))}</span><b>${esc(LIB_JOURNAL[e.t] || e.t)}</b><em>${esc(titreDe(e.id))}</em></div>`).join('')}</div>` : '<p class="sous">Aucune activité enregistrée pour l’instant.</p>'}
+    </div>
+
+    <div class="carte"><h2>Journal technique de cet appareil</h2>
+      ${jdev.length ? `<div class="dev-table">${jdev.slice(-50).reverse().map((e) => `<div class="${e.n === 'erreur' ? 'dev-err' : ''}"><span>${esc(fmtDateHeure(e.d))}</span><b>${e.n === 'erreur' ? 'Erreur' : 'Info'}</b><em>${esc(e.m)}</em></div>`).join('')}</div>` : '<p class="sous">Rien pour l’instant.</p>'}
+      <div class="actions" style="margin-top:10px"><button class="btn mini" data-act="devViderJournal">Vider ce journal</button></div>
+    </div>
+
+    <div class="carte"><h2>Appareil et appli</h2>
+      <pre class="dev-pre">${esc([
+        `Version de l'appli : <span id="devVersion">…</span>`,
+        `Synchronisation : ${D.ghJeton && D.phrase ? `active, dernière le ${D.derniereSync ? fmtDateHeure(D.derniereSync) : 'jamais'}` : D.ghJeton ? 'jeton seul (pas de phrase secrète)' : 'désactivée'}`,
+        `Clé Claude : ${D.claudeCle ? 'enregistrée (' + D.claudeModele + ')' : 'aucune (passage par l’appli Claude)'}`,
+        `Jeton GitHub : ${D.ghJeton ? 'enregistré' : 'aucun'}`,
+        `Mode : ${matchMedia('(display-mode: standalone)').matches ? 'appli installée' : 'navigateur'} · ${SUR_ORDI ? 'ordinateur' : 'mobile'}`,
+        `Candidatures : ${S.candidatures.length} · offres ajoutées à la main : ${S.manuelles.length}`,
+        ...stockage.map(([k, n]) => `Stockage ${k} : ${taille(n)}`),
+      ].join('\n')).replace('&lt;span id=&quot;devVersion&quot;&gt;…&lt;/span&gt;', '<span id="devVersion">…</span>')}</pre>
+      <details class="dev-src"><summary><b>Dernières modifications du dépôt</b></summary><div id="devCommits" class="sous">Chargement…</div></details>
+    </div>`;
+  chargerDevGitHub();
+}
+async function chargerDevGitHub() {
+  const r = depotGitHub();
+  try {
+    const j = await ghPublic(`/repos/${r}/actions/workflows/offres.yml/runs?per_page=12`);
+    const st = (x) => (x.status !== 'completed' ? '<span class="dev-cours">en cours</span>' : x.conclusion === 'success' ? '<span class="dev-ok">réussi</span>' : `<span class="dev-err">${esc(x.conclusion || 'échec')}</span>`);
+    $('#devRuns') && ($('#devRuns').innerHTML = `<div class="dev-table">${(j.workflow_runs || []).map((x) => `<div><span>${esc(fmtDateHeure(x.run_started_at || x.created_at))}</span><b>n° ${x.run_number} ${st(x)}</b><em>${x.event === 'schedule' ? 'automatique (6 h)' : 'manuel'} · ${x.status === 'completed' ? duree(x.run_started_at || x.created_at, x.updated_at) : '…'} · <a href="${esc(x.html_url)}" target="_blank" rel="noopener">détail ↗</a></em></div>`).join('')}</div>`);
+  } catch (e) { $('#devRuns') && ($('#devRuns').textContent = 'Impossible de lire GitHub : ' + e.message); }
+  try {
+    const c = await ghPublic(`/repos/${r}/commits?per_page=12`);
+    $('#devVersion') && ($('#devVersion').textContent = `${c[0]?.sha?.slice(0, 7) || '?'} du ${fmtDateHeure(c[0]?.commit?.committer?.date)}`);
+    $('#devCommits') && ($('#devCommits').innerHTML = `<div class="dev-table">${c.map((x) => `<div><span>${esc(fmtDateHeure(x.commit.committer.date))}</span><b>${esc(x.sha.slice(0, 7))}</b><em>${esc(x.commit.message.split('\n')[0])}</em></div>`).join('')}</div>`);
+  } catch (e) { $('#devCommits') && ($('#devCommits').textContent = 'Impossible de lire GitHub : ' + e.message); }
 }
 
 /* ================= VUE OFFRES ================= */
@@ -900,7 +1019,8 @@ async function envoyerExclusionsDepot() {
     if (JSON.stringify(cfg.exclusions || {}) === JSON.stringify(ex)) return;
     cfg.exclusions = ex;
     await gh(`/repos/${r}/contents/config.json`, { method: 'PUT', body: JSON.stringify({ message: 'Exclusions mises à jour depuis l’appli', content: b64(new TextEncoder().encode(JSON.stringify(cfg, null, 2) + '\n')), sha: f.sha }) });
-  } catch (e) { console.warn('Exclusions non transmises au robot :', e.message); }
+    journalDev('info', 'Exclusions transmises au robot (config.json)');
+  } catch (e) { console.warn('Exclusions non transmises au robot :', e.message); journalDev('erreur', 'Exclusions non transmises : ' + e.message); }
 }
 function oterRegle(type, v) {
   const p = S.profil;
@@ -1542,6 +1662,7 @@ async function lancerRecherche() {
     return toast('Impossible de lancer le robot : ' + (/40[34]/.test(e.message) ? 'le jeton GitHub n’a pas le droit de le faire (« public_repo »)' : e.message) + '.', 7000);
   }
   RECHERCHE_EN_COURS = true;
+  journalDev('info', 'Recherche manuelle lancée (robot GitHub)');
   if (vueCourante === 'reglages') rendre();
   toast('Recherche lancée : EURES, Jooble, Service Public et boîte Gmail. Résultats dans 3 à 5 minutes.', 5000);
   const debut = Date.now();
@@ -1611,6 +1732,11 @@ function vueReglages() {
     ${carteSourcesHTML()}
 
     ${carteExclusionsHTML()}
+
+    <div class="carte"><h2>Mode développeur</h2>
+      <label class="interrupteur"><input type="checkbox" data-act="modeDev" ${D.dev ? 'checked' : ''}> Afficher l’onglet « Dév. » pour suivre l’activité du robot et de l’appli</label>
+      <p class="note">Réglage propre à cet appareil.</p>
+    </div>
 
     <div class="carte"><h2>Rythme</h2>
       <div class="grille2">
@@ -1802,6 +1928,7 @@ async function synchroniser(manuel = false) {
     if (D.gistId) await gh('/gists/' + D.gistId, { method: 'PATCH', body });
     else { const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ ...JSON.parse(body), public: false }) }); D.gistId = g.id; }
     D.derniereSync = maintenant(); enregistrerAppareil();
+    journalDev('info', 'Synchronisation réussie');
     syncEtat = { t: 'ok', msg: 'Synchronisé ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) };
     if (manuel) toast('Synchronisation réussie.');
     majBadges();
@@ -1870,6 +1997,9 @@ document.addEventListener('click', (e) => {
     case 'utiliserMetiers': utiliserMetiers(el); break;
     case 'lancerRecherche': lancerRecherche(); break;
     case 'graph': filtres.graph = v; vueOffres(); break;
+    case 'devRafraichir': chargerOffres().then(() => vueDev()); break;
+    case 'devViderJournal': localStorage.removeItem(CLE_JDEV); vueDev(); break;
+    case 'modeDev': D.dev = el.checked; enregistrerAppareil(); journalDev('info', 'Mode développeur ' + (D.dev ? 'activé' : 'désactivé')); if (D.dev) { location.hash = '#dev'; } else rendre(); break;
     case 'masquerBandeauCV': D.sansBandeauCV = true; enregistrerAppareil(); vueOffres(); break;
     case 'importer': $('#fichierImport').click(); break;
   }
