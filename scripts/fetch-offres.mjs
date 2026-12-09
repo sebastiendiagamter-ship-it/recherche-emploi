@@ -237,7 +237,108 @@ function lecteurCsv(surLigne, sep = ';') {
   };
 }
 const dateFr = (d) => { const m = String(d || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? new Date(`${m[3]}-${m[2]}-${m[1]}T08:00:00Z`) : null; };
-async function servicePublic() {
+/* ================= CHOISIR LE SERVICE PUBLIC, EN DIRECT ================= */
+// Le site officiel des offres des trois fonctions publiques. Il reprend aussi les offres des mairies,
+// CCAS, communautés de communes et du Département publiées sur Emploi territorial.
+// Recherche par métier, filtrée sur la Gironde (localisation 239), puis lecture de chaque offre retenue.
+const CSP = 'https://choisirleservicepublic.gouv.fr';
+const MOIS_FR = { janvier: 0, fevrier: 1, mars: 2, avril: 3, mai: 4, juin: 5, juillet: 6, aout: 7, septembre: 8, octobre: 9, novembre: 10, decembre: 11 };
+const dateEnLettres = (t) => {
+  const m = norm(t).match(/(\d{1,2}) (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre) (\d{4})/);
+  if (m) return new Date(Date.UTC(+m[3], MOIS_FR[m[2]], +m[1], 8));
+  const n = String(t).match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  return n ? new Date(Date.UTC(+n[3], +n[2] - 1, +n[1], 8)) : null;
+};
+async function lirePageCsp(url) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; recherche-emploi/1.0)', 'Accept-Language': 'fr-FR,fr' } });
+  if (!r.ok) throw new Error(`Choisir le Service Public ${r.status} sur ${url.replace(CSP, '')}`);
+  return r.text();
+}
+const COLLECTIVITE = /\b(mairie|ville|commune|ccas|cias|sivom|sivu|syndicat|communaute|metropole|departement|conseil departemental|conseil regional|region|centre de gestion|cdg|epci|office|agglomeration)\b/;
+async function servicePublicEnDirect() {
+  if (!motsCles.length) return [];
+  const limite = Date.now() - joursMax * 864e5;
+  const retenues = new Map();
+  for (const expr of motsCles) {
+    const mots = motsSignificatifs(expr);
+    for (let page = 1; page <= 6; page++) {
+      const url = `${CSP}/nos-offres/filtres/mot-cles/${encodeURIComponent(expr)}/localisation/239/${page > 1 ? `page/${page}/` : ''}`;
+      const html = await lirePageCsp(url);
+      const cartes = html.split('fr-card__content').slice(1);
+      let recentes = 0;
+      for (const c of cartes) {
+        const lien = (c.match(/href="([^"]*\/offre-emploi\/[^"]+)"/) || [])[1];
+        if (!lien) continue;
+        const lignes = htmlVersTexte(c.slice(0, 4000)).split('\n').map((x) => x.trim()).filter(Boolean);
+        const titre = sansHtml((c.match(/<a[^>]*\/offre-emploi\/[^>]*>([\s\S]*?)<\/a>/) || [])[1] || lignes[0] || '').replace(/\s+/g, ' ').trim();
+        const enLigne = dateEnLettres(lignes.find((x) => /en ligne depuis/i.test(x)) || '');
+        if (enLigne && enLigne.getTime() < limite) continue;
+        recentes++;
+        if (!contientMots(titre, mots) && !contientSuite(titre, mots)) continue;
+        const url2 = new URL(lien, CSP).href;
+        if (!retenues.has(url2)) retenues.set(url2, { titre, enLigne, expr });
+      }
+      console.log(`Service Public « ${expr} » page ${page} : ${cartes.length} offres, ${retenues.size} retenues`);
+      if (cartes.length < 20 || recentes === 0) break;
+      await sleep(600);
+    }
+  }
+  const out = [];
+  for (const [url, r] of retenues) {
+    try {
+      const html = await lirePageCsp(url);
+      const champs = {};
+      for (const m of html.matchAll(/<span class="sr-only">\s*([^<:]+?)\s*:\s*<\/span>\s*([^<]+)</g)) champs[norm(m[1])] = m[2].replace(/\s+/g, ' ').trim();
+      const texte = htmlVersTexte(html);
+      const valeurApres = (lib) => { const l = texte.split('\n').map((x) => x.trim()); const i = l.findIndex((x) => norm(x).startsWith(norm(lib))); return i >= 0 ? (l[i].split(':').slice(1).join(':').trim() || l[i + 1] || '') : ''; };
+      const ref = champs.reference || valeurApres('Référence') || (url.match(/reference-([^/]+)\/?$/) || [])[1] || url;
+      const villeNom = (champs.localisation || valeurApres('Localisation')).replace(/\(\d+\)/, '').trim();
+      let ville = villeNom && !/^gironde$/i.test(villeNom) ? await geocoderVille(villeNom) : null;
+      // « … - MAIRIE DE CASTRES-GIRONDE » : la commune est dans le nom de l'employeur
+      const communeTitre = (r.titre.match(/(?:mairie|ville|commune|ccas)\s+(?:de\s+|d'|du\s+)?([A-ZÀ-Ÿa-zà-ÿ' -]+)$/i) || [])[1];
+      if (!ville && communeTitre) ville = await geocoderVille(communeTitre.trim().toLowerCase().replace(/(^|[\s'-])\S/g, (m) => m.toUpperCase()));
+      const debut = html.search(/<h2>\s*Vos missions/i);
+      const fin = html.search(/Des offres d.emplois recommand/i);
+      const corps = debut >= 0 ? htmlVersTexte(html.slice(debut, fin > debut ? fin : debut + 30000)).replace(/\n{3,}/g, '\n\n').trim() : '';
+      const versant = valeurApres('Fonction publique') || champs['fonction publique'] || '';
+      const employeurChamp = champs.employeur || valeurApres('Employeur');
+      const suffixe = (r.titre.match(/\s[-–]\s([^-–]+)$/) || [])[1] || '';
+      const employeur = suffixe && COLLECTIVITE.test(norm(suffixe)) ? suffixe.trim() : employeurChamp;
+      const nature = valeurApres('Nature de l’emploi') || valeurApres("Nature de l'emploi");
+      const limiteCand = valeurApres('Date limite de candidature');
+      const postuler = (html.match(/<a[^>]*href="([^"]+)"[^>]*>\s*(?:<[^>]+>\s*)*Postuler/i) || [])[1] || '';
+      const pub = r.enLigne || new Date();
+      out.push({
+        id: 'CSP' + ref,
+        source: 'Choisir le Service Public',
+        intitule: r.titre,
+        description: [
+          `${versant || 'Fonction publique'}${nature ? ' · ' + nature : ''}${limiteCand ? ' · Date limite de candidature : ' + limiteCand : ''}`,
+          corps || 'Le texte complet de l’annonce est sur Choisir le Service Public.',
+          postuler && !postuler.startsWith(CSP) ? `Candidature : ${postuler}` : '',
+        ].filter(Boolean).join('\n\n'),
+        texteComplet: !!corps,
+        entreprise: employeur || '',
+        entrepriseDescription: '', entrepriseUrl: '',
+        lieu: ville?.nom || villeNom || 'Gironde',
+        codePostal: '', lat: ville?.lat || null, lng: ville?.lng || null,
+        zoneLarge: !ville,
+        typeContrat: /cdi\b|indetermin/i.test(nature + corps.slice(0, 600)) ? 'CDI' : /cdd\b|determin|remplacement|temporaire/i.test(nature + corps.slice(0, 600)) ? 'CDD' : '',
+        typeContratLibelle: nature || versant,
+        dureeTravail: /temps (non )?complet|temps partiel/i.test(corps) ? (/temps (non complet|partiel)/i.test(corps) ? 'Temps partiel' : 'Temps plein') : '',
+        salaire: '', experience: valeurApres('Expérience souhaitée'), metier: r.expr,
+        dateCreation: pub.toISOString(), dateActualisation: pub.toISOString(),
+        url,
+      });
+    } catch (e) { console.warn(`Service Public : offre illisible (${e.message})`); }
+    await sleep(500);
+  }
+  diag['Choisir le Service Public'] = [`${retenues.size} offres retenues (${out.filter((o) => COLLECTIVITE.test(norm(o.entreprise))).length} de collectivités : mairies, CCAS, communautés de communes…)`];
+  console.log(`Choisir le Service Public (en direct) : ${out.length} offres`);
+  return out;
+}
+// Ancienne source (fichier data.gouv, lourd et mis à jour toutes les 2-3 semaines) : gardée en secours
+async function servicePublicFichier() {
   if (!motsCles.length) return [];
   const csp = { dataset: '6322e99e12175f7eb26ff465', departement: 'Gironde (33)', joursMax: Math.max(joursMax, 45), ...(config.servicePublic || {}) };
   const ds = await (await fetch(`https://www.data.gouv.fr/api/1/datasets/${csp.dataset}/`)).json();
@@ -657,7 +758,7 @@ const deLaSource = (nom, o) => [o.source, ...(o.autresSources || []).map((x) => 
 const etat = {};
 const masquer = (t) => [process.env.JOOBLE_CLE, process.env.ALERTES_MOT_DE_PASSE, process.env.FT_CLIENT_SECRET]
   .filter(Boolean).reduce((acc, x) => acc.split(x).join('***'), String(t));
-for (const [nom, fn] of [['EURES', eures], ['Choisir le Service Public', servicePublic], ['Jooble', jooble], ['Alertes e-mail', alertesEmail], ['France Travail', franceTravail], ['Adzuna', adzuna]]) {
+for (const [nom, fn] of [['EURES', eures], ['Choisir le Service Public', servicePublicEnDirect], ['Jooble', jooble], ['Alertes e-mail', alertesEmail], ['France Travail', franceTravail], ['Adzuna', adzuna]]) {
   try {
     const l = await fn();
     if (l.length) { offres.push(...l); sources.push(nom); }
