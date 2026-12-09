@@ -158,7 +158,14 @@ input[type=range]{padding:0;border:0;accent-color:var(--pri)}
 .f-entete{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px;position:sticky;top:-16px;background:var(--bg);padding:6px 0 8px;z-index:2}
 .f-entete h2{font-size:19px;margin:0}
 .fermer{border:0;background:#e9e7e1;border-radius:50%;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer;flex:0 0 auto}
-.desc{white-space:pre-line;font-size:15px;background:#fff;border-radius:12px;padding:13px;max-height:none}
+.desc{font-size:15.5px;line-height:1.6;background:#fff;border-radius:12px;padding:18px 20px;max-width:72ch}
+.desc h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--pri);margin:18px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.desc h4:first-child{margin-top:0}
+.desc p{margin:0 0 10px}
+.desc ul{margin:0 0 12px;padding-left:20px}
+.desc li{margin:3px 0}
+.desc li::marker{color:var(--pri)}
+.desc .note{font-size:13.5px;color:var(--muted)}
 .statuts{display:flex;gap:6px;flex-wrap:wrap}
 .statuts .chip.on{background:var(--pri);border-color:var(--pri)}
 .grille2{display:grid;gap:0 12px}
@@ -542,6 +549,50 @@ function creerCandidatureSpontanee(id) {
   enregistrer();
   ouvrirCandidature(c.id);
 }
+/* Mise en page d'une annonce : rubriques, listes à puces et paragraphes,
+   y compris pour les textes dont les retours à la ligne ont été perdus. */
+const RUBRIQUES = ['description du poste', 'job description', 'description de l\'offre', 'contexte', 'environnement du poste', 'l\'entreprise', 'qui sommes-nous', 'présentation', 'le poste', 'votre rôle', 'responsabilités', 'missions principales', 'vos missions', 'missions', 'activités', 'profil recherché', 'votre profil', 'profil', 'compétences', 'qualités', 'savoir-être', 'savoir-faire', 'formation', 'expérience', 'avantages', 'ce que nous offrons', 'nous vous offrons', 'rémunération', 'salaire', 'conditions', 'informations complémentaires', 'horaires', 'lieu de travail', 'type de contrat', 'contract type', 'company', 'experience level', 'job family', 'processus de recrutement'];
+function mettreEnPage(brut) {
+  let t = String(brut || '').replace(/\r/g, '').trim();
+  if (!t) return '<p class="note">Pas de description.</p>';
+  // 1. Recoller les retours à la ligne perdus : « …compétitifs.ResponsabilitésDans… »
+  t = t.replace(/-{3,}/g, '\n');
+  t = t.replace(/([a-zà-ÿ0-9.)!?;:»])(?=[A-ZÀ-ÖØ-Ý][a-zà-ÿ]{2,})/g, '$1\n');        // « compétitifs.Responsabilités », « ResponsabilitésDans »
+  t = t.replace(/([A-ZÀ-ÖØ-Ý]{2,})(?=[A-ZÀ-ÖØ-Ý][a-zà-ÿ]{2,})/g, '$1\n');             // « SAPTravail », « RECHERCHÉBac »
+  t = t.replace(/([a-zà-ÿ.)])(?=(PROFIL|MISSIONS?|CONTEXTE|AVANTAGES|COMPÉTENCES|RÉMUNÉRATION)\b)/g, '$1\n');
+  // 2. Listes écrites en ligne : « …suivantes :- Saisir…- Identifier… »
+  const tiret = /(\s[-–•]\s?|[-–•]\s)(?=[A-ZÀ-ÖØ-Ýa-zà-ÿ])/g;
+  t = t.split('\n').map((l) => ((l.match(tiret) || []).length >= 2 ? l.replace(tiret, '\n- ') : l)).join('\n');
+  t = t.replace(/:\s*-\s(?=\S)/g, ':\n- ');
+  const lignes = t.split('\n').map((l) => l.trim()).filter(Boolean);
+  const estRubrique = (l) => {
+    const n = l.replace(/[:\-–\s]+$/, '').toLowerCase();
+    if (n.length > 45) return null;
+    if (RUBRIQUES.some((r) => n === r || (n.startsWith(r) && /[\s\/(]/.test(n[r.length]) && n.length < r.length + 30))) return l.replace(/\s*:\s*$/, '');
+    if (/:\s*$/.test(l) && l.length <= 45 && !/[.,;]/.test(l.slice(0, -1))) return l.replace(/\s*:\s*$/, '');
+    if (/^[A-ZÀ-Ý0-9' /&-]{4,40}:?$/.test(l) && /[A-Z]{3}/.test(l)) return l.replace(/\s*:\s*$/, '');
+    return null;
+  };
+  let html = '', liste = false;
+  const fermer = () => { if (liste) { html += '</ul>'; liste = false; } };
+  for (let l of lignes) {
+    // Rubrique suivie de texte sur la même ligne : « Missions : Mise à jour… »
+    const m = l.match(/^([^:]{3,40})\s*:\s*(.{12,})$/);
+    if (m && estRubrique(m[1] + ' :')) { fermer(); html += `<h4>${esc(m[1].trim())}</h4>`; l = m[2]; }
+    const r = estRubrique(l);
+    if (r) { fermer(); html += `<h4>${esc(r)}</h4>`; continue; }
+    let puce = l.match(/^[-–•*·▪►✓✔]\s*(.+)$/);
+    // Lignes courtes sans point final qui se suivent : c'est une liste
+    const courte = (x) => x && x.length <= 140 && !/[.!?:]$/.test(x) && !estRubrique(x) && !/^[-–•]/.test(x);
+    const i = lignes.indexOf(l);
+    if (!puce && courte(l) && (courte(lignes[i + 1]) || (liste && courte(lignes[i - 1])))) puce = [l, l];
+    if (puce) { if (!liste) { html += '<ul>'; liste = true; } html += `<li>${esc(puce[1])}</li>`; continue; }
+    fermer();
+    html += /^\(.*\)$/.test(l) ? `<p class="note">${esc(l)}</p>` : `<p>${esc(l)}</p>`;
+  }
+  fermer();
+  return html;
+}
 function classeScore(s) { return s >= 70 ? 'haut' : s >= 45 ? 'moyen' : ''; }
 function carteOffreHTML(o) {
   const e = etatOffre(o.id), c = candPourOffre(o.id), vue = S.offres[o.id]?.vue;
@@ -590,7 +641,7 @@ function ouvrirOffre(id) {
       <button class="btn ${e === 'gardee' ? 'garde' : ''}" data-act="garder" data-id="${esc(id)}" data-reouvrir="1">${e === 'gardee' ? '★ Gardée' : '☆ Garder'}</button>
       <button class="btn" data-act="ecarter" data-id="${esc(id)}" data-fermer="1">${e === 'ecartee' ? 'Remettre' : 'Écarter'}</button>
     </div>
-    <div class="desc">${esc(o.description || 'Pas de description.')}</div>
+    <div class="desc">${mettreEnPage(o.description)}</div>
     ${o.entrepriseDescription ? `<div class="section"><h3>L'entreprise</h3><div class="sous" style="white-space:pre-line">${esc(o.entrepriseDescription)}</div></div>` : ''}
   `);
 }

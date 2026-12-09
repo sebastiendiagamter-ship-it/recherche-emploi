@@ -17,6 +17,13 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sansHtml = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+\n/g, '\n').trim();
+// HTML -> texte en gardant paragraphes et listes
+const htmlVersTexte = (s) => sansHtml(String(s || '')
+  .replace(/<\s*br\s*\/?>/gi, '\n')
+  .replace(/<\s*li[^>]*>/gi, '\n- ')
+  .replace(/<\/\s*(p|div|li|ul|ol|h[1-6]|tr)\s*>/gi, '\n')
+  .replace(/<\s*(p|div|h[1-6])[^>]*>/gi, '\n'))
+  .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 const config = JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8'));
@@ -168,7 +175,7 @@ async function geocoderVille(nom, cp) {
 async function depuisEures(x, d) {
   const p = d ? (d.jvProfiles?.[d.preferredLanguage] || Object.values(d.jvProfiles || {})[0]) : null;
   const titre = sansHtml(p?.title || x.title);
-  const description = sansHtml(p?.description || x.description);
+  const description = htmlVersTexte(p?.description || x.description);
   const lieuDetail = p?.locations?.[0] || {};
   // Ville : celle de l'offre, sinon celle écrite dans l'intitulé (« … - Bordeaux (H/F) »)
   let ville = null;
@@ -184,7 +191,8 @@ async function depuisEures(x, d) {
   const horaires = [...(p?.positionScheduleCodes || x.positionScheduleCodes || [])];
   const temps = horaires.includes('fulltime') ? 'Temps plein' : horaires.includes('parttime') ? 'Temps partiel' : /temps partiel/.test(t) ? 'Temps partiel' : /temps plein/.test(t) ? 'Temps plein' : '';
   const salaire = (description.match(/(salaire[^.\n]{0,25})?[0-9][0-9\s .,]*\s?(k€|€)[^.\n]{0,40}(brut|an|annuel|mois|mensuel)/i) || [''])[0].trim();
-  const entreprise = sansHtml(p?.employer?.name || x.employer?.name || '');
+  let entreprise = sansHtml(p?.employer?.name || x.employer?.name || '');
+  if (!entreprise || /non renseign/i.test(entreprise)) entreprise = ((description.match(/(?:^|\n)\s*(?:Company|Entreprise|Soci[ée]t[ée])\s*:\s*([^\n.]{2,60})/i) || [])[1] || '').trim();
   return {
     id: 'EU' + x.id,
     source: 'EURES',
