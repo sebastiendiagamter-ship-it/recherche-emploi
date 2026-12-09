@@ -330,18 +330,24 @@ async function jooble() {
       for (const avecDate of [true, false]) essais.push({ hote, lieu, avecDate });
     }
   }
-  let reglage = null;
+  let reglage = null, dernierRefus = null;
   for (const e of essais) {
     try {
       const j = await appel(e.hote, { keywords: motsCles[0], location: e.lieu, radius: String(jb.rayonKm), page: '1', ...(e.avecDate ? { datecreatedfrom: depuis } : {}) });
       diag.Jooble.push(`essai ${e.hote} « ${e.lieu} »${e.avecDate ? '' : ' sans date'} : ${j.totalCount ?? '?'}`);
       if ((j.totalCount || (j.jobs || []).length) > 0) { reglage = e; break; }
     } catch (err) {
+      dernierRefus = err;
+      if (/ 429 /.test(err.message)) { diag.Jooble.push(`essai ${e.hote} : ${String(err.message).slice(0, 120)}`); throw err; }
       diag.Jooble.push(`essai ${e.hote} : ${String(err.message).slice(0, 120)}`);
     }
     await sleep(500);
   }
-  if (!reglage) return [];
+  if (!reglage) {
+    // Toutes les requêtes refusées (limite du jour, clé…) : c'est une panne, pas « aucune annonce »
+    if (dernierRefus && diag.Jooble.every((x) => /^essai .* : Jooble /.test(x))) throw dernierRefus;
+    return [];
+  }
   const out = [];
   let ecartees = 0;
   for (const expr of motsCles) {
