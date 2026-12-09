@@ -322,10 +322,9 @@ function carteRechercheHTML() {
   const metiers = metiersRecherche();
   const c = S.zone.commune || COMMUNE_DEFAUT;
   const ligne = (q, titre, sites) => `<div class="ligne-rech"><b>${esc(titre)}</b><span class="boutons">${liensRecherche(q).filter(([n]) => !sites || sites.includes(n)).map(([n, u], i) => `<a class="btn mini ${i === 0 ? 'pri' : ''}" href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}</span></div>`;
-  const tous = metiers.length > 1 ? metiers.map((m) => `"${m}"`).join(' OR ') : '';
   return `<details class="carte recherche" ${S.profil.motsCles || metiers.length ? 'open' : ''}><summary><h2 style="display:inline">🔎 Chercher sur Indeed et les sites d'emploi</h2></summary>
     <p class="hint" style="margin-top:6px">Recherches prêtes, offres les plus récentes d'abord, dans un rayon de ${S.zone.rayon} km autour de ${esc(c.nom)}. Une offre te plaît ? Sur Indeed, <b>Partager → Copier le lien</b>, puis « ＋ Ajouter une offre » ici.</p>
-    ${metiers.length ? (tous ? ligne(tous, 'Tous mes métiers', ['Indeed', 'LinkedIn']) : '') + metiers.map((m) => ligne(m, m)).join('') : `<p class="sous">Aucun métier choisi : <a href="#reglages">importe ton CV</a> pour que Claude te propose des métiers, ou tape une recherche ci-dessous.</p>`}
+    ${metiers.length ? metiers.map((m) => ligne(m, m)).join('') : `<p class="sous">Aucun métier choisi : <a href="#reglages">importe ton CV</a> pour que Claude te propose des métiers, ou tape une recherche ci-dessous.</p>`}
     <div class="rangee" style="margin-top:8px"><input id="rechLibre" placeholder="Autre recherche (ex. secrétaire médicale)"><button class="btn" data-act="rechLibre">Indeed</button></div>
   </details>`;
 }
