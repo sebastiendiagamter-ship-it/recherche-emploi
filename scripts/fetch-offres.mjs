@@ -257,33 +257,35 @@ async function lirePageCsp(url) {
 const COLLECTIVITE = /\b(mairie|ville|commune|ccas|cias|sivom|sivu|syndicat|communaute|metropole|departement|conseil departemental|conseil regional|region|centre de gestion|cdg|epci|office|agglomeration)\b/;
 async function servicePublicEnDirect() {
   if (!motsCles.length) return [];
-  const limite = Date.now() - joursMax * 864e5;
+  // Les offres publiques restent en ligne jusqu'à la date limite : on remonte à 45 jours
+  const joursCsp = Math.max(joursMax, 45), limite = Date.now() - joursCsp * 864e5;
   const retenues = new Map();
-  for (const expr of motsCles) {
-    const mots = motsSignificatifs(expr);
-    for (let page = 1; page <= 8; page++) {
-      const url = `${CSP}/nos-offres/filtres/mot-cles/${encodeURIComponent(expr)}/localisation/239/${page > 1 ? `page/${page}/` : ''}`;
-      const html = await lirePageCsp(url);
-      const cartes = html.split('fr-card__content').slice(1);
-      let recentes = 0;
-      for (const c of cartes) {
-        const lien = (c.match(/href="([^"]*\/offre-emploi\/[^"]+)"/) || [])[1];
-        if (!lien) continue;
-        const lignes = htmlVersTexte(c.slice(0, 4000)).split('\n').map((x) => x.trim()).filter(Boolean);
-        const titre = sansHtml((c.match(/<a[^>]*\/offre-emploi\/[^>]*>([\s\S]*?)<\/a>/) || [])[1] || lignes[0] || '').replace(/\s+/g, ' ').trim();
-        const enLigne = dateEnLettres(lignes.find((x) => /en ligne depuis/i.test(x)) || '');
-        if (enLigne && enLigne.getTime() < limite) continue;
-        recentes++;
-        if (!contientMots(titre, mots) && !contientSuite(titre, mots)) continue;
-        const url2 = new URL(lien, CSP).href;
-        if (!retenues.has(url2)) retenues.set(url2, { titre, enLigne, expr });
-      }
-      console.log(`Service Public « ${expr} » page ${page} : ${cartes.length} offres, ${retenues.size} retenues`);
-      // Page suivante seulement si le site en propose une et que cette page avait encore des offres récentes
-      if (!html.includes(`/page/${page + 1}/`) || recentes === 0) break;
-      await sleep(600);
+  // On parcourt toutes les offres de Gironde (le moteur du site cherche l'expression exacte et en rate beaucoup),
+  // puis on garde celles dont l'intitulé correspond à un des métiers.
+  const listeMots = motsCles.map((expr) => ({ expr, mots: motsSignificatifs(expr) }));
+  let pages = 0, cartesVues = 0, anciennes = 0;
+  for (let page = 1; page <= 60; page++) {
+    const url = `${CSP}/nos-offres/filtres/localisation/239/${page > 1 ? `page/${page}/` : ''}`;
+    const html = await lirePageCsp(url);
+    pages++;
+    const cartes = html.split('fr-card__content').slice(1);
+    for (const c of cartes) {
+      const lien = (c.match(/href="([^"]*\/offre-emploi\/[^"]+)"/) || [])[1];
+      if (!lien) continue;
+      cartesVues++;
+      const lignes = htmlVersTexte(c.slice(0, 4000)).split('\n').map((x) => x.trim()).filter(Boolean);
+      const titre = sansHtml((c.match(/<a[^>]*\/offre-emploi\/[^>]*>([\s\S]*?)<\/a>/) || [])[1] || lignes[0] || '').replace(/\s+/g, ' ').trim();
+      const enLigne = dateEnLettres(lignes.find((x) => /en ligne depuis/i.test(x)) || '');
+      if (enLigne && enLigne.getTime() < limite) { anciennes++; continue; }
+      const m = listeMots.find(({ mots }) => contientMots(titre, mots) || contientSuite(titre, mots));
+      if (!m) continue;
+      const url2 = new URL(lien, CSP).href;
+      if (!retenues.has(url2)) retenues.set(url2, { titre, enLigne, expr: m.expr });
     }
+    if (!cartes.length || !html.includes(`/page/${page + 1}/`)) break;
+    await sleep(400);
   }
+  console.log(`Service Public : ${pages} pages, ${cartesVues} offres en Gironde, ${anciennes} trop anciennes, ${retenues.size} retenues`);
   const out = [];
   for (const [url, r] of retenues) {
     try {
@@ -334,7 +336,7 @@ async function servicePublicEnDirect() {
     } catch (e) { console.warn(`Service Public : offre illisible (${e.message})`); }
     await sleep(500);
   }
-  diag['Choisir le Service Public'] = [`${retenues.size} offres retenues (${out.filter((o) => COLLECTIVITE.test(norm(o.entreprise))).length} de collectivités : mairies, CCAS, communautés de communes…)`];
+  diag['Choisir le Service Public'] = [`${pages} pages lues, ${cartesVues} offres en Gironde, ${anciennes} de plus de ${joursCsp} jours`, `${retenues.size} offres retenues (${out.filter((o) => COLLECTIVITE.test(norm(o.entreprise))).length} de collectivités : mairies, CCAS, communautés de communes…)`];
   console.log(`Choisir le Service Public (en direct) : ${out.length} offres`);
   return out;
 }
