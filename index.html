@@ -110,11 +110,30 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 .o-av{width:42px;height:42px;border-radius:13px;background:var(--pri-soft);color:var(--pri-fonce);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex:0 0 auto}
 .o-txt{flex:1;min-width:0}
 .o-info{font-size:13.5px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid #EEF0F5}
-.accueil{background:var(--ink);color:#fff;border-radius:18px;padding:20px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.accueil{background:var(--ink);color:#fff;border-radius:18px;padding:20px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .accueil h1{color:#fff;margin:0 0 4px}
 .accueil .phrase{font-size:16px;font-weight:600;color:var(--or)}
 .accueil .sous{color:#AEB5C8;margin-top:6px}
 .accueil .sous a{color:#E2C98A}
+.accueil>div:first-child{flex:1 1 360px;min-width:0}
+.accueil-droite{display:flex;flex-direction:column;align-items:stretch;gap:10px;flex:0 0 320px}
+.g-cand{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px}
+.g-titre{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#AEB5C8;margin-bottom:6px}
+.g-stats{display:flex;gap:6px}
+.g-stat{flex:1;background:transparent;border:1px solid transparent;border-radius:10px;padding:4px 6px;color:#fff;cursor:pointer;text-align:left;font:inherit}
+.g-stat b{display:block;font-size:22px;line-height:1.1}
+.g-stat span{font-size:11.5px;color:#AEB5C8;white-space:nowrap}
+.g-stat.on{background:rgba(201,162,74,.16);border-color:rgba(201,162,74,.5)}
+.g-stat.on b{color:var(--or)}
+.g-barres{position:relative;display:flex;align-items:flex-end;gap:5px;height:78px;margin-top:10px;padding-bottom:16px}
+.g-b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.g-b i{display:block;width:100%;max-width:22px;max-height:50px;background:rgba(255,255,255,.22);border-radius:4px 4px 1px 1px}
+.g-b.cur i{background:var(--or)}
+.g-b em{font-style:normal;font-size:10px;line-height:12px;color:#AEB5C8}
+.g-b small{position:absolute;bottom:-16px;font-size:9.5px;color:#8C93A8;white-space:nowrap}
+.g-obj{position:absolute;left:0;right:0;border-top:1px dashed rgba(201,162,74,.7)}
+.g-obj span{position:absolute;right:0;top:-14px;font-size:9.5px;color:var(--or)}
+@media (max-width:640px){.accueil-droite{flex:1 1 100%}}
 .accueil .btn.pri{background:var(--or);border-color:var(--or);color:var(--ink)}
 .offre.ecartee{opacity:.6}
 .o-top{display:flex;gap:12px;align-items:flex-start}
@@ -518,7 +537,7 @@ function aRelancer(c) {
 
 /* ---------- Navigation ---------- */
 let vueCourante = 'offres';
-const filtres = { liste: 'atrier', q: '', tri: 'score', contrat: '', source: '', mode: 'liste', colonne: 'a_envoyer' };
+const filtres = { graph: 'semaine', liste: 'atrier', q: '', tri: 'score', contrat: '', source: '', mode: 'liste', colonne: 'a_envoyer' };
 let carteOffres = null, carteZone = null;
 
 function router() {
@@ -551,6 +570,31 @@ function majBadges() {
 }
 
 /* ================= VUE OFFRES ================= */
+// Petit graphique du bandeau d'accueil : candidatures envoyées par semaine, mois ou année
+function graphCandidaturesHTML() {
+  const envois = S.journal.filter((e) => e.t === 'envoi').map((e) => new Date(e.d));
+  const maintenantD = new Date();
+  const compte = (a, b) => envois.filter((d) => d >= a && d < b).length;
+  const lundi = debutSemaine(maintenantD);
+  const debMois = (n) => new Date(maintenantD.getFullYear(), maintenantD.getMonth() - n, 1);
+  const debAn = (n) => new Date(maintenantD.getFullYear() - n, 0, 1);
+  const semaine = compte(lundi, new Date(lundi.getTime() + 7 * 864e5));
+  const mois = compte(debMois(0), debMois(-1));
+  const an = compte(debAn(0), debAn(-1));
+  const MOIS = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+  let barres = [];
+  if (filtres.graph === 'semaine') for (let i = 7; i >= 0; i--) { const a = new Date(lundi.getTime() - i * 7 * 864e5); barres.push({ n: compte(a, new Date(a.getTime() + 7 * 864e5)), l: `${a.getDate()}/${a.getMonth() + 1}`, cur: i === 0 }); }
+  if (filtres.graph === 'mois') for (let i = 11; i >= 0; i--) barres.push({ n: compte(debMois(i), debMois(i - 1)), l: MOIS[debMois(i).getMonth()], cur: i === 0 });
+  if (filtres.graph === 'annee') for (let i = 3; i >= 0; i--) barres.push({ n: compte(debAn(i), debAn(i - 1)), l: String(debAn(i).getFullYear()), cur: i === 0 });
+  const max = Math.max(1, ...barres.map((b) => b.n), filtres.graph === 'semaine' ? (S.objectif || 5) : 1);
+  const obj = filtres.graph === 'semaine' ? (S.objectif || 5) : 0;
+  const chiffre = (k, v, lib) => `<button class="g-stat ${filtres.graph === k ? 'on' : ''}" data-act="graph" data-v="${k}"><b>${v}</b><span>${lib}</span></button>`;
+  return `<div class="g-cand" aria-label="Candidatures envoyées">
+    <div class="g-titre">Candidatures envoyées</div>
+    <div class="g-stats">${chiffre('semaine', semaine, 'cette semaine')}${chiffre('mois', mois, 'ce mois')}${chiffre('annee', an, 'cette année')}</div>
+    <div class="g-barres">${obj ? `<div class="g-obj" style="bottom:${16 + Math.round((obj / max) * 50)}px"><span>objectif ${obj}</span></div>` : ''}${barres.map((b) => `<div class="g-b ${b.cur ? 'cur' : ''}" title="${b.n} candidature${b.n > 1 ? 's' : ''}"><em>${b.n || ''}</em><i style="height:${b.n ? Math.max(4, Math.round((b.n / max) * 50)) : 2}px"></i><small>${esc(b.l)}</small></div>`).join('')}</div>
+  </div>`;
+}
 function vueOffres() {
   const tout = toutesOffres().filter((o) => o.score >= 0);
   const zone = tout.filter(dansZone);
@@ -585,7 +629,7 @@ function vueOffres() {
       <div><h1>Bonjour ${esc(S.profil.prenom || '')}</h1>
         <div class="phrase">${cpt.nouvelles ? `${cpt.nouvelles} nouvelle${cpt.nouvelles > 1 ? 's' : ''} annonce${cpt.nouvelles > 1 ? 's' : ''} pour toi${procheN ? `, dont ${procheN} à moins de 15 km` : ''}` : cpt.atrier ? `${cpt.atrier} annonce${cpt.atrier > 1 ? 's' : ''} à regarder` : 'Tout est trié, bravo'}</div>
         <div class="sous" style="margin-top:2px">${esc(majTxt)}${auto ? ' · <a href="#reglages">détail des sources</a>' : ''} · cercle de <b>${S.zone.rayon} km</b> autour de ${esc(S.zone.adresse || 'chez vous')}${horsZone ? ` · ${horsZone} hors zone` : ''}</div></div>
-      <button class="btn pri" data-act="ajouter">＋ Ajouter une offre</button>
+      <div class="accueil-droite">${graphCandidaturesHTML()}<button class="btn pri" data-act="ajouter">＋ Ajouter une offre</button></div>
     </div>
     ${ERREUR_OFFRES ? `<div class="bandeau warn">${esc(ERREUR_OFFRES)}</div>` : ''}
     ${META?.exemple ? `<div class="bandeau info">Ce sont des <b>offres d'exemple</b> pour essayer l'appli. Les vraies offres arriveront dès la première récupération automatique.</div>` : META?.demo ? `<div class="bandeau info">Métiers pas encore choisis : ce sont les offres des deux derniers jours autour de Bordeaux. <a href="#reglages">Importe et fais étudier ton CV</a> pour recevoir des offres ciblées.</div>` : ''}
@@ -1811,6 +1855,7 @@ document.addEventListener('click', (e) => {
     case 'lireAnalyse': try { appliquerAnalyse(lireJSONAnalyse($('#reponseAnalyse').value)); } catch (err) { toast('Réponse illisible : copie toute la réponse de Claude (' + err.message + ').', 5000); } break;
     case 'utiliserMetiers': utiliserMetiers(el); break;
     case 'lancerRecherche': lancerRecherche(); break;
+    case 'graph': filtres.graph = v; vueOffres(); break;
     case 'masquerBandeauCV': D.sansBandeauCV = true; enregistrerAppareil(); vueOffres(); break;
     case 'importer': $('#fichierImport').click(); break;
   }
