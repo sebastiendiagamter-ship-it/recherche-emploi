@@ -343,6 +343,7 @@ async function jooble() {
   }
   if (!reglage) return [];
   const out = [];
+  let ecartees = 0;
   for (const expr of motsCles) {
     for (let page = 1; page <= jb.pages; page++) {
       const j = await appel(reglage.hote, {
@@ -352,7 +353,10 @@ async function jooble() {
       const lot = j.jobs || [];
       console.log(`Jooble « ${expr} » page ${page} : ${lot.length} / ${j.totalCount ?? '?'}`);
       diag.Jooble.push(`${expr} p${page} : ${lot.length}/${j.totalCount ?? '?'}`);
+      const motsExpr = motsSignificatifs(expr);
       for (const o of lot) {
+        // Jooble ratisse large : même règle de pertinence que pour EURES
+        if (!contientMots(o.title, motsExpr) && !contientSuite(`${o.title} ${sansHtml(o.snippet)}`, motsExpr)) { ecartees++; continue; }
         const villeNom = String(o.location || '').split(',')[0].replace(/\(\d+\)/, '').trim();
         const ville = villeNom ? await geocoderVille(villeNom) : null;
         const t = norm(`${o.title} ${o.snippet} ${o.type}`);
@@ -381,6 +385,8 @@ async function jooble() {
       await sleep(1000);
     }
   }
+  diag.Jooble.push(`${out.length} gardées, ${ecartees} écartées (hors métier)`);
+  console.log(`Jooble : ${out.length} gardées, ${ecartees} écartées (hors métier)`);
   return out;
 }
 
