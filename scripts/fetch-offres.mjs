@@ -220,19 +220,21 @@ async function depuisEures(x, d) {
 
 /* ================= CHOISIR LE SERVICE PUBLIC (données ouvertes, fonction publique) ================= */
 // Fichier CSV hebdomadaire publié sur data.gouv.fr (≈150 Mo) : on garde la Gironde et les métiers recherchés.
-function lireCsv(texte, sep = ';') {
-  const lignes = []; let champ = '', ligne = [], guillemets = false;
-  for (let i = 0; i < texte.length; i++) {
-    const c = texte[i];
-    if (guillemets) {
-      if (c === '"') { if (texte[i + 1] === '"') { champ += '"'; i++; } else guillemets = false; } else champ += c;
-    } else if (c === '"') guillemets = true;
-    else if (c === sep) { ligne.push(champ); champ = ''; }
-    else if (c === '\n') { ligne.push(champ.replace(/\r$/, '')); lignes.push(ligne); ligne = []; champ = ''; }
-    else champ += c;
-  }
-  if (champ || ligne.length) { ligne.push(champ); lignes.push(ligne); }
-  return lignes;
+// Lecture du CSV au fil de l'eau (le fichier fait ~150 Mo : on ne le garde jamais entier en mémoire)
+function lecteurCsv(surLigne, sep = ';') {
+  let champ = '', ligne = [], guillemets = false, attente = false;
+  return (morceau, fin = false) => {
+    for (let i = 0; i < morceau.length; i++) {
+      const c = morceau[i];
+      if (attente) { attente = false; if (c === '"') { champ += '"'; continue; } guillemets = false; }
+      if (guillemets) { if (c === '"') attente = true; else champ += c; continue; }
+      if (c === '"') guillemets = true;
+      else if (c === sep) { ligne.push(champ); champ = ''; }
+      else if (c === '\n') { ligne.push(champ.replace(/\r$/, '')); surLigne(ligne); ligne = []; champ = ''; }
+      else champ += c;
+    }
+    if (fin && (champ || ligne.length)) { ligne.push(champ); surLigne(ligne); }
+  };
 }
 const dateFr = (d) => { const m = String(d || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? new Date(`${m[3]}-${m[2]}-${m[1]}T08:00:00Z`) : null; };
 async function servicePublic() {
@@ -243,8 +245,14 @@ async function servicePublic() {
     .sort((a, b) => (b.last_modified || '').localeCompare(a.last_modified || ''))[0];
   if (!res) throw new Error('fichier CSV introuvable sur data.gouv.fr');
   console.log(`Choisir le Service Public : ${res.title} (${Math.round(res.filesize / 1e6)} Mo, mis à jour le ${res.last_modified?.slice(0, 10)})`);
-  const texte = await (await fetch(res.url)).text();
-  const [entete, ...lignes] = lireCsv(texte);
+  let entete = null;
+  const lignes = [];
+  const lire = lecteurCsv((l) => { if (!entete) entete = l; else if (l.includes(csp.departement)) lignes.push(l); });
+  const flux = (await fetch(res.url)).body;
+  const decodeur = new TextDecoder('utf-8');
+  for await (const bloc of flux) lire(decodeur.decode(bloc, { stream: true }));
+  lire(decodeur.decode(), true);
+  console.log(`Choisir le Service Public : ${lignes.length} offres en Gironde dans le fichier`);
   const col = (nom) => entete.findIndex((h) => norm(h) === norm(nom));
   const C = { ref: col('Référence'), org: col('Organisme de rattachement'), metier: col('Métier'), titre: col('Intitulé du poste'), loc: col('Localisation du poste'), lieu: col("Lieu d'affectation"), lieuSimple: col("Lieu d'affectation (sans géolocalisation)"), employeur: col('Employeur'), cat: col('Catégorie'), plein: col('Temps Plein'), nature: col("Nature de l'emploi"), contrat: col('Nature de contrat'), duree: col('Durée du contrat'), pub: col('Date de première publication'), fin: col('Date de fin de publication par défaut'), competences: col('Compétences attendues'), versant: col('Versant'), teletravail: col('Télétravail'), experience: col('Niveau d\'expérience min. requis') };
   const limite = Date.now() - csp.joursMax * 864e5;
