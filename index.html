@@ -495,6 +495,7 @@ function scorer(o) {
     else if (plein || partiel) s -= 10;
   }
   if (o.dist != null) { if (o.dist < 10) s += 10; else if (o.dist < 20) s += 5; }
+  if (o.employeurSuivi) s += 15;
   if ((Date.now() - new Date(o.dateCreation)) / 864e5 < 3) s += 5;
   return Math.max(0, Math.min(100, Math.round(s)));
 }
@@ -767,7 +768,7 @@ function carteOffreHTML(o) {
   </article>`;
 }
 // D'où vient l'annonce : groupe (pour le filtre) et libellé affiché sur la carte
-const ORDRE_SOURCES = ['Alertes e-mail', 'EURES', 'Jooble', 'Choisir le Service Public', 'Ajout manuel'];
+const ORDRE_SOURCES = ['Employeurs suivis', 'Alertes e-mail', 'EURES', 'Jooble', 'Choisir le Service Public', 'Ajout manuel'];
 function origine(o) {
   const s = String(o.source || '');
   if (/\(alerte e-mail\)/.test(s)) { const n = s.replace(/\s*\(alerte e-mail\)/, ''); return { groupe: 'Alertes e-mail', libelle: '📧 Alerte e-mail ' + n, site: n, court: 'Alerte ' + n }; }
@@ -782,6 +783,7 @@ function origine(o) {
 function sourcesOffre(o) {
   const l = [{ ...origine(o), url: o.url }];
   for (const a of o.autresSources || []) { const x = origine(a); if (!l.some((y) => y.libelle === x.libelle)) l.push({ ...x, url: a.url }); }
+  if (o.employeurSuivi) l.push({ groupe: 'Employeurs suivis', libelle: '⭐ Employeur suivi', court: '⭐ employeur suivi', site: '', url: '' });
   return l;
 }
 const libelleSources = (o) => { const l = sourcesOffre(o); return l.length === 1 ? l[0].libelle : l[0].libelle + ' + ' + l.slice(1).map((x) => x.court).join(' + '); };

@@ -49,5 +49,16 @@
     "contrats": [],
     "tempsPartiel": false,
     "sites": []
-  }
+  },
+  "employeurs": [
+    "Crédit Agricole Aquitaine",
+    "Caisse d'Epargne Aquitaine Poitou-Charentes",
+    "Banque Populaire Aquitaine Centre Atlantique",
+    "Harmonie Mutuelle",
+    "Malakoff Humanis",
+    "AG2R La Mondiale",
+    "Klesia",
+    "Macif",
+    "Maif"
+  ]
 }

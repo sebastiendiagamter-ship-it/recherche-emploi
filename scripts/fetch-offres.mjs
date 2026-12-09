@@ -28,6 +28,10 @@ const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-
 
 const config = JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8'));
 const motsCles = (config.motsCles || []).filter(Boolean);
+// Employeurs suivis : toutes leurs offres en Gironde, quel que soit le métier (liste dans config.json)
+const employeurs = (config.employeurs || []).filter(Boolean);
+const motsEmployeur = (nom) => motsSignificatifs(nom).slice(0, 2);
+const estEmployeur = (nom, texte) => contientMots(texte, motsEmployeur(nom));
 const demo = !(motsCles.length || config.codesROME?.length);
 const joursMax = Number(config.publieeDepuis || 31);
 
@@ -112,10 +116,11 @@ async function eures() {
   const limite = Date.now() - joursMax * 864e5;
   const enTete = { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'recherche-emploi-perso (usage personnel, 1 passage par jour)' };
   const gardees = new Map();
-  for (const expr of motsCles) {
+  const recherches = [...motsCles.map((expr) => ({ expr })), ...employeurs.map((nom) => ({ expr: nom, employeur: nom }))];
+  for (const { expr, employeur } of recherches) {
     const mots = motsSignificatifs(expr);
     if (!mots.length) continue;
-    for (let page = 1; page <= eu.pages; page++) {
+    for (let page = 1; page <= (employeur ? 2 : eu.pages); page++) {
       const corps = {
         resultsPerPage: 50, page, sortSearch: 'MOST_RECENT', keywords: mots.map((k) => ({ keyword: k, specificSearchCode: 'EVERYWHERE' })),
         publicationPeriod: null, occupationUris: [], skillUris: [], requiredExperienceCodes: [], positionScheduleCodes: [], sectorCodes: [],
@@ -132,6 +137,13 @@ async function eures() {
         recentes++;
         const nuts = (x.locationMap?.FR || []).map((c) => c.toUpperCase());
         if (!nuts.some((c) => eu.departementsNuts.includes(c))) continue;
+        if (employeur) {
+          // Employeur suivi : l'offre doit bien venir de lui (nom de l'employeur ou mention dans l'annonce)
+          if (!estEmployeur(employeur, `${x.employer?.name || ''}`) && !contientSuite(`${x.title} ${x.description}`, motsEmployeur(employeur))) continue;
+          const g = gardees.get(x.id); if (g) { g.employeur = employeur; continue; }
+          gardees.set(x.id, { brut: x, expr, employeur });
+          continue;
+        }
         // Pertinence : tous les mots dans l'intitulé, ou l'expression entière (mots qui se suivent) dans l'annonce
         const dansTitre = contientMots(x.title, mots);
         const dansTexte = contientSuite(`${x.title} ${x.description}`, mots);
@@ -145,14 +157,16 @@ async function eures() {
     await sleep(800);
   }
   const out = [];
-  for (const { brut } of gardees.values()) {
+  for (const { brut, employeur } of gardees.values()) {
     let detail = null;
     try {
       const r = await fetch(`https://europa.eu/eures/api/jv-searchengine/public/jv/id/${encodeURIComponent(brut.id)}?lang=fr`, { headers: enTete });
       if (r.ok) detail = await r.json();
     } catch { /* détail facultatif */ }
     await sleep(400);
-    out.push(await depuisEures(brut, detail));
+    const o = await depuisEures(brut, detail);
+    if (employeur || employeurs.find((n) => estEmployeur(n, o.entreprise))) o.employeurSuivi = employeur || employeurs.find((n) => estEmployeur(n, o.entreprise));
+    out.push(o);
   }
   return out;
 }
@@ -455,6 +469,36 @@ async function jooble() {
   }
   const out = [];
   let ecartees = 0;
+  // Employeurs suivis : une page chacun (la limite quotidienne de Jooble est vite atteinte)
+  for (const nom of employeurs) {
+    try {
+      const j = await appel(reglage.hote, { keywords: nom, location: reglage.lieu, radius: String(jb.rayonKm), page: '1', ResultOnPage: '50' });
+      let n = 0;
+      for (const o of j.jobs || []) {
+        if (!estEmployeur(nom, `${o.company || ''}`) && !contientSuite(`${o.title} ${sansHtml(o.snippet)}`, motsEmployeur(nom))) continue;
+        n++;
+        const villeNom = String(o.location || '').split(',')[0].replace(/\(\d+\)/, '').trim();
+        const ville = villeNom ? await geocoderVille(villeNom) : null;
+        const t = norm(`${o.title} ${o.snippet} ${o.type}`);
+        out.push({
+          id: 'JB' + o.id, source: o.source ? `Jooble (${o.source})` : 'Jooble', employeurSuivi: nom,
+          intitule: sansHtml(o.title),
+          description: sansHtml(o.snippet) + '\n\n(Extrait de l’annonce, le texte complet est sur la page d’origine.)',
+          entreprise: sansHtml(o.company) || nom, entrepriseDescription: '', entrepriseUrl: '',
+          lieu: ville?.nom || o.location || '', codePostal: '', lat: ville?.lat || null, lng: ville?.lng || null,
+          zoneLarge: !ville && /gironde|\(33\)|bordeaux/i.test(o.location || ''),
+          typeContrat: /\bcdi\b/.test(t) ? 'CDI' : /\bcdd\b/.test(t) ? 'CDD' : /interim/.test(t) ? 'MIS' : '',
+          typeContratLibelle: o.type || '', dureeTravail: /temps partiel|part/.test(t) ? 'Temps partiel' : /temps plein|full/.test(t) ? 'Temps plein' : '',
+          salaire: o.salary || '', experience: '', metier: '',
+          dateCreation: o.updated ? new Date(o.updated).toISOString() : new Date().toISOString(),
+          dateActualisation: o.updated ? new Date(o.updated).toISOString() : new Date().toISOString(),
+          url: o.link,
+        });
+      }
+      diag.Jooble.push(`employeur ${nom} : ${n}`);
+    } catch (e) { diag.Jooble.push(`employeur ${nom} : ${String(e.message).slice(0, 60)}`); if (/ 429 /.test(e.message)) break; }
+    await sleep(500);
+  }
   for (const expr of motsCles) {
     for (let page = 1; page <= jb.pages; page++) {
       const j = await appel(reglage.hote, {
@@ -920,11 +964,17 @@ for (const o of [...offres].sort((a, b) => PRIORITE(a) - PRIORITE(b) || String(a
     principale.autresIds = [...(principale.autresIds || []), o.id];
     principale.autresSources = [...(principale.autresSources || []), { source: o.source, url: o.url }];
     if (!principale.entreprise && o.entreprise) principale.entreprise = o.entreprise;
+    if (!principale.employeurSuivi && o.employeurSuivi) principale.employeurSuivi = o.employeurSuivi;
     if (!principale.lat && o.lat) Object.assign(principale, { lieu: o.lieu, lat: o.lat, lng: o.lng, zoneLarge: false });
     if ((o.description || '').length > (principale.description || '').length + 200 && !principale.texteComplet) principale.description = o.description;
     continue;
   }
   groupe.push(o); parCle.set(cle, groupe); uniques.push(o);
+}
+{
+  const parEmp = {};
+  for (const o of uniques) if (o.employeurSuivi) parEmp[o.employeurSuivi] = (parEmp[o.employeurSuivi] || 0) + 1;
+  etat['Employeurs suivis'] = { offres: Object.values(parEmp).reduce((a, b) => a + b, 0), detail: employeurs.map((n) => `${n} : ${parEmp[n] || 0}`) };
 }
 console.log(`Doublons : ${fusionnees} annonces fusionnées avec la même offre d'une autre source`);
 etat['Doublons'] = { detail: [`${fusionnees} annonces fusionnées`] };
