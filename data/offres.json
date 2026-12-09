@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-09T16:40:52.170Z",
+ "genere": "2026-12-09T17:01:15.143Z",
  "demo": false,
  "sources": [
   "EURES",
@@ -15,20 +15,20 @@
    "offres": 4
   },
   "Jooble": {
-   "offres": 59,
+   "offres": 60,
    "detail": [
-    "essai fr.jooble.org « Léognan » : 461",
-    "recouvrement p1 : 50/461",
-    "recouvrement p2 : 50/461",
-    "protection sociale p1 : 50/484",
-    "protection sociale p2 : 50/484",
-    "pilotage performance p1 : 50/1119",
-    "pilotage performance p2 : 50/1119",
-    "administration ventes p1 : 50/900",
-    "administration ventes p2 : 50/900",
-    "assistant direction p1 : 50/386",
-    "assistant direction p2 : 50/386",
-    "59 gardées, 441 écartées (hors métier)"
+    "essai fr.jooble.org « Léognan » : 448",
+    "recouvrement p1 : 50/448",
+    "recouvrement p2 : 50/448",
+    "protection sociale p1 : 50/476",
+    "protection sociale p2 : 50/476",
+    "pilotage performance p1 : 50/1239",
+    "pilotage performance p2 : 50/1239",
+    "administration ventes p1 : 50/1148",
+    "administration ventes p2 : 50/1148",
+    "assistant direction p1 : 50/399",
+    "assistant direction p2 : 50/399",
+    "60 gardées, 440 écartées (hors métier)"
    ]
   },
   "Alertes e-mail": {
@@ -46,9 +46,24 @@
   },
   "Adzuna": {
    "offres": 0
+  },
+  "Texte complet": {
+   "detail": [
+    "62 annonces à compléter : 0 déjà connues, 0 lues sur le site, 62 sans texte lisible"
+   ]
+  },
+  "Exclusions": {
+   "detail": [
+    "0 annonces non récupérées (règles posées dans l'appli)"
+   ]
+  },
+  "Doublons": {
+   "detail": [
+    "7 annonces fusionnées"
+   ]
   }
  },
- "nombre": 133,
+ "nombre": 130,
  "offres": [
   {
    "id": "ALRW1wbG9pIHRlcnJpdG9yaWFsY2hhcmdlIGUgZGVz",
@@ -232,7 +247,16 @@
    "metier": "",
    "dateCreation": "2026-12-09T09:21:47.000Z",
    "dateActualisation": "2026-12-09T09:21:47.000Z",
-   "url": "https://candidat.francetravail.fr/offres/recherche/detail/9628729"
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/9628729",
+   "autresIds": [
+    "JB-7737051861284287000"
+   ],
+   "autresSources": [
+    {
+     "source": "Jooble (jobposting.pro)",
+     "url": "https://fr.jooble.org/jdp/-7737051861284287719"
+    }
+   ]
   },
   {
    "id": "EUOTYxNjA4NCA5",
@@ -396,29 +420,6 @@
    "url": "https://candidat.francetravail.fr/offres/recherche/detail/9606341"
   },
   {
-   "id": "EUOTYwNjI5NyA5",
-   "source": "EURES",
-   "intitule": "Conseiller en Gestion de Patrimoine Expérimenté H/F - Bordeaux (33)",
-   "description": "Vous souhaitez rejoindre le 1er réseau salarié multi-spécialiste en Gestion de Patrimoine et en Protection Sociale ?Nous recherchons un/une Conseiller(e) spécialisé(e) en Gestion de Patrimoine, ayant une expérience significative dans l'idéal au moins 3 ans dans le domaine de la Gestion de Patrimoine et une très bonne maitrise de l'analyse patrimoniale et des outils dédiés.Nos Conseiller(e)s spécialisé(e)s en Gestion de Patrimoine apportent un conseil de proximité en se déplaçant au domicile ou sur le lieu de travail de leurs clients et un conseil personnalisé avec une méthode de vente basée sur une approche des besoins et une vision prospective.Quelles seront vos missions ?Vous serez l'interlocuteur unique d'une clientèle privée et vos missions consisteront à :- Développer par la conquête un portefeuille d'une clientèle Haut de Gamme et Très Haut de Gamme- Développer et gérer votre réseau de partenaires et prescripteurs- Fidéliser et accompagner nos clients dans la réflexion et la définition de leurs objectifs patrimoniaux- Proposer des conseils et des solutions patrimoniales sur-mesure adaptées à leurs besoins et aux changements législatifs et fiscaux à l'aide d'outils de bilans patrimoniaux (Big Expert)Parce que la situation patrimoniale et les objectifs d'un client sont uniques, Allianz propose des solutions personnalisées et adaptées et s'appuie sur toutes les expertises Vie et Services Financiers du Groupe Allianz :- Epargne, Placement, Prévoyance, Retraite avec Allianz Vie- Offre bancaire complète avec Allianz Banque- Gestion financière avec Allianz Global Investors France- Immobilier, direct et indirect avec Allianz Immovalor, Crédit Foncier Immobilier, Pierre & Vacances et Histoire & PatrimoineQuels sont nos avantages ?- Un parcours d'intégration opérationnelle pour gagner en expertise sur nos gammes de produits et nos méthodes de vente de vente Allianz « Sales Excellence »- Un accompagnement financier à l'embauche- Une rémunération attractive qui récompense vos performances commerciales- De nombreux avantages sociaux (dispositifs de retraite, santé et prévoyance complets et performants, épargne salariale et offres salariés...)- Un développement de vos compétences tout au long de votre carrière avec des formations diplômantes (Skema)Et maintenant ?Vous souhaitez rejoindre une équipe dynamique au sein d'une entreprise leader dans son domaine ?Vous avez la volonté d'apprendre et d'explorer comment l'intelligence artificielle (IA) peut améliorer votre rôle dans votre activité commerciale ?Alors rencontrons-nous !Chez Allianz, nous sommes convaincus de la valeur et de la richesse apportées par toutes les diversités, et nous encourageons les collaborateurs à être acteurs de l'inclusion dans l'entreprise.#AEC#LI-AZ1",
-   "entreprise": "Allianz",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Bordeaux",
-   "codePostal": "",
-   "lat": 44.8624,
-   "lng": -0.5848,
-   "zoneLarge": false,
-   "typeContrat": "CDI",
-   "typeContratLibelle": "CDI",
-   "dureeTravail": "",
-   "salaire": "",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-12-09T01:03:11.000Z",
-   "dateActualisation": "2026-12-09T01:03:12.000Z",
-   "url": "https://candidat.francetravail.fr/offres/recherche/detail/9606297"
-  },
-  {
    "id": "EUOTYwNjI1MiA5",
    "source": "EURES",
    "intitule": "Conseiller Commercial en Protection Sociale Expérimenté H/F - Bordeaux (33)",
@@ -440,6 +441,29 @@
    "dateCreation": "2026-12-09T01:03:11.000Z",
    "dateActualisation": "2026-12-09T01:03:11.000Z",
    "url": "https://candidat.francetravail.fr/offres/recherche/detail/9606252"
+  },
+  {
+   "id": "EUOTYwNjI5NyA5",
+   "source": "EURES",
+   "intitule": "Conseiller en Gestion de Patrimoine Expérimenté H/F - Bordeaux (33)",
+   "description": "Vous souhaitez rejoindre le 1er réseau salarié multi-spécialiste en Gestion de Patrimoine et en Protection Sociale ?Nous recherchons un/une Conseiller(e) spécialisé(e) en Gestion de Patrimoine, ayant une expérience significative dans l'idéal au moins 3 ans dans le domaine de la Gestion de Patrimoine et une très bonne maitrise de l'analyse patrimoniale et des outils dédiés.Nos Conseiller(e)s spécialisé(e)s en Gestion de Patrimoine apportent un conseil de proximité en se déplaçant au domicile ou sur le lieu de travail de leurs clients et un conseil personnalisé avec une méthode de vente basée sur une approche des besoins et une vision prospective.Quelles seront vos missions ?Vous serez l'interlocuteur unique d'une clientèle privée et vos missions consisteront à :- Développer par la conquête un portefeuille d'une clientèle Haut de Gamme et Très Haut de Gamme- Développer et gérer votre réseau de partenaires et prescripteurs- Fidéliser et accompagner nos clients dans la réflexion et la définition de leurs objectifs patrimoniaux- Proposer des conseils et des solutions patrimoniales sur-mesure adaptées à leurs besoins et aux changements législatifs et fiscaux à l'aide d'outils de bilans patrimoniaux (Big Expert)Parce que la situation patrimoniale et les objectifs d'un client sont uniques, Allianz propose des solutions personnalisées et adaptées et s'appuie sur toutes les expertises Vie et Services Financiers du Groupe Allianz :- Epargne, Placement, Prévoyance, Retraite avec Allianz Vie- Offre bancaire complète avec Allianz Banque- Gestion financière avec Allianz Global Investors France- Immobilier, direct et indirect avec Allianz Immovalor, Crédit Foncier Immobilier, Pierre & Vacances et Histoire & PatrimoineQuels sont nos avantages ?- Un parcours d'intégration opérationnelle pour gagner en expertise sur nos gammes de produits et nos méthodes de vente de vente Allianz « Sales Excellence »- Un accompagnement financier à l'embauche- Une rémunération attractive qui récompense vos performances commerciales- De nombreux avantages sociaux (dispositifs de retraite, santé et prévoyance complets et performants, épargne salariale et offres salariés...)- Un développement de vos compétences tout au long de votre carrière avec des formations diplômantes (Skema)Et maintenant ?Vous souhaitez rejoindre une équipe dynamique au sein d'une entreprise leader dans son domaine ?Vous avez la volonté d'apprendre et d'explorer comment l'intelligence artificielle (IA) peut améliorer votre rôle dans votre activité commerciale ?Alors rencontrons-nous !Chez Allianz, nous sommes convaincus de la valeur et de la richesse apportées par toutes les diversités, et nous encourageons les collaborateurs à être acteurs de l'inclusion dans l'entreprise.#AEC#LI-AZ1",
+   "entreprise": "Allianz",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "Bordeaux",
+   "codePostal": "",
+   "lat": 44.8624,
+   "lng": -0.5848,
+   "zoneLarge": false,
+   "typeContrat": "CDI",
+   "typeContratLibelle": "CDI",
+   "dureeTravail": "",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-09T01:03:11.000Z",
+   "dateActualisation": "2026-12-09T01:03:12.000Z",
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/9606297"
   },
   {
    "id": "EUOTYwNjA3MCA5",
@@ -465,29 +489,6 @@
    "url": "https://candidat.francetravail.fr/offres/recherche/detail/9606070"
   },
   {
-   "id": "JB8483968990007992000",
-   "source": "Jooble (emploimedecin.com)",
-   "intitule": "Médecin Conseil au sein de l'Assurance Maladie (H/F)",
-   "description": "...80 ans, l'Assurance Maladie qui est une branche de la Sécurité sociale joue un rôle majeur au service de la solidarité nationale....  ...conseil, sa connaissance de l’environnement institutionnel de la protection sociale et des grands enjeux de santé publique, son projet professionnel...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "CPAM DE LA GIRONDE",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Bordeaux",
-   "codePostal": "",
-   "lat": 44.8624,
-   "lng": -0.5848,
-   "zoneLarge": false,
-   "typeContrat": "",
-   "typeContratLibelle": "Temps plein",
-   "dureeTravail": "Temps plein",
-   "salaire": "4 700 € a 5 900 €",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-12-09T00:00:00.000Z",
-   "dateActualisation": "2026-12-09T00:00:00.000Z",
-   "url": "https://fr.jooble.org/jdp/8483968990007992251"
-  },
-  {
    "id": "JB-2136341083085838000",
    "source": "Jooble (handicap-job.com)",
    "intitule": "Chargé d’Affaires Entrepreneurs H/F",
@@ -511,29 +512,6 @@
    "url": "https://fr.jooble.org/jdp/-2136341083085838200"
   },
   {
-   "id": "JB-8528275549727290000",
-   "source": "Jooble (handicap-job.com)",
-   "intitule": "Responsable d'Activités Soudage F/H",
-   "description": "...contraintes du poste occupé, un accompagnement à travers des formations habilitantes, des dispositifs d’épargne salariale, une protection sociale, l’intéressement aux résultats, l’aide au logement, CET, PERO, etc.\n Dans le groupe EDF, accueillir des personnes en...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "Forums Talents Handicap",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Bordeaux",
-   "codePostal": "",
-   "lat": 44.8624,
-   "lng": -0.5848,
-   "zoneLarge": false,
-   "typeContrat": "",
-   "typeContratLibelle": "Temps plein",
-   "dureeTravail": "Temps plein",
-   "salaire": "28k € a 33k €/an",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-12-09T00:00:00.000Z",
-   "dateActualisation": "2026-12-09T00:00:00.000Z",
-   "url": "https://fr.jooble.org/jdp/-8528275549727290271"
-  },
-  {
    "id": "JB-7871836326525638000",
    "source": "Jooble (pmejob.fr)",
    "intitule": "Alternance Assistant(e) de Direction - Le Haillan (F/H)",
@@ -555,6 +533,29 @@
    "dateCreation": "2026-12-09T00:00:00.000Z",
    "dateActualisation": "2026-12-09T00:00:00.000Z",
    "url": "https://fr.jooble.org/desc/-7871836326525638053"
+  },
+  {
+   "id": "JB8483968990007992000",
+   "source": "Jooble (emploimedecin.com)",
+   "intitule": "Médecin Conseil au sein de l'Assurance Maladie (H/F)",
+   "description": "...80 ans, l'Assurance Maladie qui est une branche de la Sécurité sociale joue un rôle majeur au service de la solidarité nationale....  ...conseil, sa connaissance de l’environnement institutionnel de la protection sociale et des grands enjeux de santé publique, son projet professionnel...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
+   "entreprise": "CPAM DE LA GIRONDE",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "Bordeaux",
+   "codePostal": "",
+   "lat": 44.8624,
+   "lng": -0.5848,
+   "zoneLarge": false,
+   "typeContrat": "",
+   "typeContratLibelle": "Temps plein",
+   "dureeTravail": "Temps plein",
+   "salaire": "4 700 € a 5 900 €",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-09T00:00:00.000Z",
+   "dateActualisation": "2026-12-09T00:00:00.000Z",
+   "url": "https://fr.jooble.org/jdp/8483968990007992251"
   },
   {
    "id": "EUOTYwMjA1MiA5",
@@ -626,11 +627,11 @@
    "url": "https://candidat.francetravail.fr/offres/recherche/detail/9600339"
   },
   {
-   "id": "JB-7737051861284287000",
-   "source": "Jooble (jobposting.pro)",
-   "intitule": "Gestionnaire de Copropriété H/F - Bordeaux",
-   "description": "...immeubles, faites établir les devis et suivez les travaux jusqu'à leur réception.\nGestion courante : vous traitez les sinistres, le recouvrement des impayés et les contentieux, et êtes l'interlocuteur privilégié des conseils syndicaux, des copropriétaires et des...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "ALENTA",
+   "id": "JB7553014738705556000",
+   "source": "Jooble (fhf.fr)",
+   "intitule": "Gestionnaire Finances Promotion Interne - H/F",
+   "description": "...régulières (notamment pour nouveaux projets, clôtures, cas particuliers)Missions spécifiques/Particularités du poste1/ Contribuer à un recouvrement performant des sommes facturéesMise à disposition de la Trésorerie des informations nécessaires à la réalisation de relance...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
+   "entreprise": "",
    "entrepriseDescription": "",
    "entrepriseUrl": "",
    "lieu": "Bordeaux",
@@ -638,15 +639,15 @@
    "lat": 44.8624,
    "lng": -0.5848,
    "zoneLarge": false,
-   "typeContrat": "",
-   "typeContratLibelle": "Temps plein",
-   "dureeTravail": "Temps plein",
+   "typeContrat": "MIS",
+   "typeContratLibelle": "Intérimaire",
+   "dureeTravail": "Temps partiel",
    "salaire": "",
    "experience": "",
    "metier": "",
-   "dateCreation": "2026-12-08T17:13:18.806Z",
-   "dateActualisation": "2026-12-08T17:13:18.806Z",
-   "url": "https://fr.jooble.org/jdp/-7737051861284287719"
+   "dateCreation": "2026-12-08T15:43:01.392Z",
+   "dateActualisation": "2026-12-08T15:43:01.392Z",
+   "url": "https://fr.jooble.org/jdp/7553014738705556312"
   },
   {
    "id": "EUMjE3S0hYQiA5",
@@ -672,27 +673,27 @@
    "url": "https://candidat.francetravail.fr/offres/recherche/detail/217KHXB"
   },
   {
-   "id": "JB8376581587580472000",
-   "source": "Jooble (softy.pro)",
-   "intitule": "Gestionnaire finances promotion interne - h/f",
-   "description": "...notamment pour nouveaux projets, clôtures, cas particuliers)\n Missions spécifiques/Particularités du poste\n1/ Contribuer à un recouvrement performant des sommes facturées\n Mise à disposition de la Trésorerie des informations nécessaires à la réalisation de relance...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "CENTRE HOSPITALIER UNIVERSITAIRE DE BORDEAUX",
+   "id": "EUMjE3SkdEVyA5",
+   "source": "EURES",
+   "intitule": "Aide Soignant (H/F)",
+   "description": "Bonjour ! Notre EHPAD le Parc du Béquet, situé route de Toulouse, à Bègles, cherche un-e aide soignant-e / AMP / AES. Votre mission : -Prendre soin des habitants, en les accompagnant dans les actes de la vie quotidienne. C'est une toute petite phrase, qui résume beaucoup. Car en pratique, chaque habitant a eu toute une vie bien remplie, a tenu à bout de bras un foyer, a eu plusieurs métiers, a voyagé... Ils sont là maintenant, compagnons de fortune. Ce qui fait la différence entre un EHPAD (Etablissement d'Hébergement pour Personnes Âgées Dépendantes) et un EHPAD (Etablissement d'Habitation pour Personnes Âgées Dynamiques ou Dépendantes) c'est : -le lieu : une maison avec une partie ancienne, rénovée, et une extension moderne. Son parc arboré, son PASA, son Unité de Vie Protégée, ses grands restaurants, ses chambres, avec leurs petits balcons ou leurs jardins (pour les chanceux !) -les outils : des rails au plafond (une quarantaine, on travaille ardument pour les chambres restantes à couvrir!), des lèves malades, verticalisateurs, disques de transfert... de quoi prendre soin des autres, tout en prenant soin de son dos et de ses épaules....entre autre !-les gens : une équipe motivée : des aides soignants, des hôteliers, des cuisiniers, deux animatrices, un agent de maintenance, 3 infirmières en semaine, 2 infirmières le weekend (oui,oui!) une gouvernante, une cadre de santé, une assistante de direction, une chargée de relation familles, une médecin co, une psychologue, un kiné (à temps plein!), une psychomotricienne, une AS d'appui... -les projets : les projets de soin, notamment au travers de la spécialisation de nos soignants autour des 5 piliers du soin (fin de vie et douleur / état cutané / continence/ chutes et contention / nutrition) - des formations (pour se questionner, prendre du recul, et apprendre, toujours!) - des projets sociaux (la création d'un bar et d'une mini ferme), des projets de sorties régulières... -l'organisation de la collaboration : les soignants roulent en trio, les infirmières sont dédiées chacune à un secteur de 38 habitants. Elles sont vos référentes, elles connaissent la situation médicale des patients sur le bout des doigts ! Il y a deux staffs médicaux par secteur par semaine avec l'équipe pluridisciplinaire.  En cas d'absence inopinée, nous avons la chance d'avoir notre AS d'appui qui se poste. Un morning tous les matins permet de lancer en 10 minutes max la journée, il réunit tout le monde. -l'organisation du temps de travail : une petite et une grande semaine, le travail est en 12h d'amplitude. -en CDI, vous bénéficiez d'un 13ème mois, d'une prime d'intéressement, d'une prime d'assiduité de 50€ par mois. -profil diplômé, ou expérimenté. Pour un CDI, le diplôme, ou une démarche de diplomation (pour laquelle nous pouvons vous accompagner) est nécessaire.",
+   "entreprise": "EHPAD DU BEQUET",
    "entrepriseDescription": "",
    "entrepriseUrl": "",
-   "lieu": "Talence",
+   "lieu": "Gironde",
    "codePostal": "",
-   "lat": 44.8061,
-   "lng": -0.5918,
-   "zoneLarge": false,
-   "typeContrat": "MIS",
-   "typeContratLibelle": "Intérimaire",
-   "dureeTravail": "Temps partiel",
-   "salaire": "",
+   "lat": null,
+   "lng": null,
+   "zoneLarge": true,
+   "typeContrat": "CDI",
+   "typeContratLibelle": "CDI",
+   "dureeTravail": "Temps plein",
+   "salaire": "50€ par mois",
    "experience": "",
    "metier": "",
-   "dateCreation": "2026-12-08T10:05:11.284Z",
-   "dateActualisation": "2026-12-08T10:05:11.284Z",
-   "url": "https://fr.jooble.org/jdp/8376581587580472267"
+   "dateCreation": "2026-12-08T09:55:18.000Z",
+   "dateActualisation": "2026-12-08T09:55:19.000Z",
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/217JGDW"
   },
   {
    "id": "EUMjE3SkdCRCA5",
@@ -899,7 +900,16 @@
    "metier": "",
    "dateCreation": "2026-12-07T14:00:06.000Z",
    "dateActualisation": "2026-12-07T14:00:08.000Z",
-   "url": "https://candidat.francetravail.fr/offres/recherche/detail/217GCLH"
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/217GCLH",
+   "autresIds": [
+    "JB-9161804377122236000"
+   ],
+   "autresSources": [
+    {
+     "source": "Jooble (smartrecruiters.com)",
+     "url": "https://fr.jooble.org/jdp/-9161804377122236830"
+    }
+   ]
   },
   {
    "id": "EUMjE3SFpaRiA5",
@@ -946,29 +956,6 @@
    "dateCreation": "2026-12-07T10:54:55.000Z",
    "dateActualisation": "2026-12-09T11:30:45.000Z",
    "url": "https://candidat.francetravail.fr/offres/recherche/detail/217HYBQ"
-  },
-  {
-   "id": "JB-9161804377122236000",
-   "source": "Jooble (smartrecruiters.com)",
-   "intitule": "COMPTABLE CLIENTS F/H",
-   "description": "...;\n Assurer le dépôt des factures sur Chorus Pro et les plateformes clients ;\n Suivre les encaissements, les relances et le recouvrement des créances ;\n Garantir la qualité et la fiabilité des données de facturation ;\n Participer à la mise en œuvre de la facturation...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "Ingérop",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Mérignac",
-   "codePostal": "",
-   "lat": 44.8313,
-   "lng": -0.682,
-   "zoneLarge": false,
-   "typeContrat": "",
-   "typeContratLibelle": "",
-   "dureeTravail": "Temps partiel",
-   "salaire": "",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-12-07T00:00:00.000Z",
-   "dateActualisation": "2026-12-07T00:00:00.000Z",
-   "url": "https://fr.jooble.org/jdp/-9161804377122236830"
   },
   {
    "id": "EUOTUzNTUyMSA5",
@@ -1224,29 +1211,6 @@
    "url": "https://candidat.francetravail.fr/offres/recherche/detail/9440705"
   },
   {
-   "id": "JB2622149208848368000",
-   "source": "Jooble (talentplug.aoj)",
-   "intitule": "Gestionnaire de Portefeuille (H/F)",
-   "description": "...relation avec les agences de location (environ 10 agences).\nVotre profil:\n\tVous justifiez impérativement d'une expérience confirmée en recouvrement de créances. Vous faites preuve de rigueur, de ténacité et d'un réel sens du résultat et du service. Votre esprit d'équipe et...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "Domino RH - Staff Bordeaux",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Bègles",
-   "codePostal": "",
-   "lat": 44.803,
-   "lng": -0.5485,
-   "zoneLarge": false,
-   "typeContrat": "MIS",
-   "typeContratLibelle": "Intérimaire",
-   "dureeTravail": "",
-   "salaire": "13 € a 15 €/heure",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-12-03T00:00:00.000Z",
-   "dateActualisation": "2026-12-03T00:00:00.000Z",
-   "url": "https://fr.jooble.org/jdp/2622149208848368128"
-  },
-  {
    "id": "JB-2347462216395458600",
    "source": "Jooble (bizzeo.co)",
    "intitule": "Responsable de secteur f/h",
@@ -1270,11 +1234,11 @@
    "url": "https://fr.jooble.org/jdp/-2347462216395458384"
   },
   {
-   "id": "JB-5844476897221675000",
-   "source": "Jooble (dogfinance.com)",
-   "intitule": "Assistant Comptable (h/f)",
-   "description": "...blocages si nécessaire ;\n l'enregistrement et l'affectation des règlements (lettrage) ;\n la relance des impayés et le suivi du recouvrement ;\n faire l'interface régulièrement avec un réseau d'environ 10 agences de location afin d'assurer un suivi efficace des...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "Adecco",
+   "id": "JB2622149208848368000",
+   "source": "Jooble (talentplug.aoj)",
+   "intitule": "Gestionnaire de Portefeuille (H/F)",
+   "description": "...relation avec les agences de location (environ 10 agences).\nVotre profil:\n\tVous justifiez impérativement d'une expérience confirmée en recouvrement de créances. Vous faites preuve de rigueur, de ténacité et d'un réel sens du résultat et du service. Votre esprit d'équipe et...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
+   "entreprise": "Domino RH - Staff Bordeaux",
    "entrepriseDescription": "",
    "entrepriseUrl": "",
    "lieu": "Bègles",
@@ -1285,12 +1249,12 @@
    "typeContrat": "MIS",
    "typeContratLibelle": "Intérimaire",
    "dureeTravail": "",
-   "salaire": "13.5 €/heure",
+   "salaire": "13 € a 15 €/heure",
    "experience": "",
    "metier": "",
-   "dateCreation": "2026-12-02T19:40:06.510Z",
-   "dateActualisation": "2026-12-02T19:40:06.510Z",
-   "url": "https://fr.jooble.org/jdp/-5844476897221675186"
+   "dateCreation": "2026-12-03T00:00:00.000Z",
+   "dateActualisation": "2026-12-03T00:00:00.000Z",
+   "url": "https://fr.jooble.org/jdp/2622149208848368128"
   },
   {
    "id": "EUOTQzMDYwOSA5",
@@ -1362,6 +1326,38 @@
    "url": "https://candidat.francetravail.fr/offres/recherche/detail/217CNYZ"
   },
   {
+   "id": "EUMjE3Q0xGRyA5",
+   "source": "EURES",
+   "intitule": "Assistant Comptable (h/f) (H/F)",
+   "description": "Nous recherchons pour notre client, agence de location de matériels pour professionnels :un(e) GESTIONNAIRE PORTEFEUILLE CLIENTS H/FDans le cadre d'un renfort d'équipe pour mi-décembre ou début janvier 2027 maximum, vous assurez la gestion d'un portefeuille de comptes. Vos missions seront : - l'établissement et le suivi de la facturation ; - la gestion des comptes clients : ouverture de comptes, définition des encours, suivi et blocages si nécessaire ; - l'enregistrement et l'affectation des règlements (lettrage) ; - la relance des impayés et le suivi du recouvrement ; - faire l'interface régulièrement avec un réseau d'environ 10 agences de location afin d'assurer un suivi efficace des dossiers.Formation Bac + 2 validé type BTS Assistant de Gestion ou CGOExpérience impérative en gestion de portefeuille clients et/ou recouvrement de créancesBonne maîtrise des procédures de relance et de suivi des règlementsSens du résultat et de la satisfaction clientRigueur, organisation et ténacitéEsprit d'équipe et aisance relationnelleNous vous proposons : - Poste basé sur Bègles - 38h hebdo : 8h00-12h00/13h30-17h00 (reprise à 13h00 le vendredi) - Rémunération : 13€50 brut/h + 3 heures supp soit 2266€85 brutVous souhaitez intégrer une entreprise dynamique et mettre à profit votre expertise en recouvrement et gestion de comptes clients ? Adressez-nous votre candidature dès maintenant.",
+   "entreprise": "ADECCO TERTIAIRE",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "Bègles",
+   "codePostal": "33130",
+   "lat": 44.803,
+   "lng": -0.5485,
+   "zoneLarge": false,
+   "typeContrat": "CDI",
+   "typeContratLibelle": "CDI",
+   "dureeTravail": "Temps plein",
+   "salaire": "13€50 brut/h + 3 heures supp soit 2266€85 brut",
+   "experience": "2 an(s) d'expérience",
+   "metier": "",
+   "dateCreation": "2026-12-01T14:15:11.000Z",
+   "dateActualisation": "2026-12-01T14:15:12.000Z",
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/217CLFG",
+   "autresIds": [
+    "JB-1975953996978772000"
+   ],
+   "autresSources": [
+    {
+     "source": "Jooble (dogfinance.com)",
+     "url": "https://fr.jooble.org/jdp/-1975953996978772084"
+    }
+   ]
+  },
+  {
    "id": "EUMjE3Q0xITCA5",
    "source": "EURES",
    "intitule": "Assistant Comptable (h/f) (H/F)",
@@ -1382,7 +1378,16 @@
    "metier": "",
    "dateCreation": "2026-12-01T14:09:57.000Z",
    "dateActualisation": "2026-12-01T17:06:37.000Z",
-   "url": "https://candidat.francetravail.fr/offres/recherche/detail/217CLHL"
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/217CLHL",
+   "autresIds": [
+    "JB-5844476897221675000"
+   ],
+   "autresSources": [
+    {
+     "source": "Jooble (dogfinance.com)",
+     "url": "https://fr.jooble.org/jdp/-5844476897221675186"
+    }
+   ]
   },
   {
    "id": "EUMjE3QlpXViA5",
@@ -1431,29 +1436,6 @@
    "url": "https://candidat.francetravail.fr/offres/recherche/detail/217BSWQ"
   },
   {
-   "id": "JB8210905761414108000",
-   "source": "Jooble (mateam.com)",
-   "intitule": "Téléconseiller F/H dès le",
-   "description": "...la préparation et le paiement de la retraite, l'accompagnement social des personnes en difficulté ainsi que la prévention et la tarification...  ...et orienter les assurés vers les acteurs et partenaires de la protection sociale en fonction de leurs besoins.\n Promouvoir les...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Bordeaux",
-   "codePostal": "",
-   "lat": 44.8624,
-   "lng": -0.5848,
-   "zoneLarge": false,
-   "typeContrat": "",
-   "typeContratLibelle": "",
-   "dureeTravail": "Temps partiel",
-   "salaire": "26.85k €/an",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-12-01T00:00:00.000Z",
-   "dateActualisation": "2026-12-01T00:00:00.000Z",
-   "url": "https://fr.jooble.org/jdp/8210905761414108338"
-  },
-  {
    "id": "JB3989456316249420300",
    "source": "Jooble (mateam.com)",
    "intitule": "Assistant de direction F/H dès le",
@@ -1475,6 +1457,29 @@
    "dateCreation": "2026-12-01T00:00:00.000Z",
    "dateActualisation": "2026-12-01T00:00:00.000Z",
    "url": "https://fr.jooble.org/jdp/3989456316249420401"
+  },
+  {
+   "id": "JB8210905761414108000",
+   "source": "Jooble (mateam.com)",
+   "intitule": "Téléconseiller F/H dès le",
+   "description": "...la préparation et le paiement de la retraite, l'accompagnement social des personnes en difficulté ainsi que la prévention et la tarification...  ...et orienter les assurés vers les acteurs et partenaires de la protection sociale en fonction de leurs besoins.\n Promouvoir les...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
+   "entreprise": "",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "Bordeaux",
+   "codePostal": "",
+   "lat": 44.8624,
+   "lng": -0.5848,
+   "zoneLarge": false,
+   "typeContrat": "",
+   "typeContratLibelle": "",
+   "dureeTravail": "Temps partiel",
+   "salaire": "26.85k €/an",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-01T00:00:00.000Z",
+   "dateActualisation": "2026-12-01T00:00:00.000Z",
+   "url": "https://fr.jooble.org/jdp/8210905761414108338"
   },
   {
    "id": "EUOTMzOTA3MyA5",
@@ -1592,29 +1597,6 @@
    "url": "https://fr.jooble.org/jdp/8013742832561285441"
   },
   {
-   "id": "JB-2327365456844850700",
-   "source": "Jooble (dogfinance.com)",
-   "intitule": "Chargé de Recouvrement (h/f)",
-   "description": "...Formation  Bac + 2 minimum à Bac + 3 maximum  type BTS NDRC ou MUC ou équivalent  Connaissance et expérience de l'environnement  Recouvrement et Contentieux  Connaissance du crédit à la consommation et du droit des affaires\n Votre savoir-être :  Goût du travail en...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "Adecco",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Pessac",
-   "codePostal": "",
-   "lat": 44.786,
-   "lng": -0.681,
-   "zoneLarge": false,
-   "typeContrat": "MIS",
-   "typeContratLibelle": "Intérimaire",
-   "dureeTravail": "",
-   "salaire": "27k € a 33k €/an",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-11-28T19:37:43.240Z",
-   "dateActualisation": "2026-11-28T19:37:43.240Z",
-   "url": "https://fr.jooble.org/jdp/-2327365456844850498"
-  },
-  {
    "id": "EUMjE2WkNTTCA5",
    "source": "EURES",
    "intitule": "Secrétaire BTP 28h (h/f) (H/F)",
@@ -1727,7 +1709,16 @@
    "metier": "",
    "dateCreation": "2026-11-27T16:13:59.000Z",
    "dateActualisation": "2026-12-07T18:49:09.000Z",
-   "url": "https://candidat.francetravail.fr/offres/recherche/detail/216YXNH"
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/216YXNH",
+   "autresIds": [
+    "JB-2327365456844850700"
+   ],
+   "autresSources": [
+    {
+     "source": "Jooble (dogfinance.com)",
+     "url": "https://fr.jooble.org/jdp/-2327365456844850498"
+    }
+   ]
   },
   {
    "id": "EUOTI3NDQ0NiA5",
@@ -2187,30 +2178,16 @@
    "metier": "",
    "dateCreation": "2026-11-23T10:45:14.000Z",
    "dateActualisation": "2026-12-07T19:46:37.000Z",
-   "url": "https://candidat.francetravail.fr/offres/recherche/detail/216RVLC"
-  },
-  {
-   "id": "JB5035573263836534000",
-   "source": "Jooble (taleez.com)",
-   "intitule": "Comptable F/H",
-   "description": "...factures saisies dans le logiciel comptable,\n~ Analyser les comptes clients et la balance âgée,\n~ Assurer les relances et le recouvrement des factures clients,\n~ Saisir les paiements clients dans le logiciel comptable,\n~ Répondre aux questions des clients,...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "CAP INGELEC",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Bordeaux",
-   "codePostal": "",
-   "lat": 44.8624,
-   "lng": -0.5848,
-   "zoneLarge": false,
-   "typeContrat": "",
-   "typeContratLibelle": "Temps plein",
-   "dureeTravail": "Temps plein",
-   "salaire": "",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-11-23T00:00:00.000Z",
-   "dateActualisation": "2026-11-23T00:00:00.000Z",
-   "url": "https://fr.jooble.org/jdp/5035573263836534068"
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/216RVLC",
+   "autresIds": [
+    "JB5729242662499626000"
+   ],
+   "autresSources": [
+    {
+     "source": "Jooble (dogfinance.com)",
+     "url": "https://fr.jooble.org/jdp/5729242662499626324"
+    }
+   ]
   },
   {
    "id": "JB-4980309045898638000",
@@ -2236,29 +2213,6 @@
    "url": "https://fr.jooble.org/jdp/-4980309045898638267"
   },
   {
-   "id": "JB793547762991597700",
-   "source": "Jooble (emploipublic.fr)",
-   "intitule": "Gestionnaire des ressources humaines F/H",
-   "description": "...première année (au prorata de la date d'arrivée)\n• Télétravail possible selon l'organisation du service\n• Participation à la protection sociale complémentaire et accès à des dispositifs d'action sociale\n• 75 % de prise en charge de l'abonnement aux transports en...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "UNIVERSITE DE BORDEAUX",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Talence",
-   "codePostal": "",
-   "lat": 44.8061,
-   "lng": -0.5918,
-   "zoneLarge": false,
-   "typeContrat": "MIS",
-   "typeContratLibelle": "Intérimaire",
-   "dureeTravail": "Temps partiel",
-   "salaire": "2 002 €",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-11-23T00:00:00.000Z",
-   "dateActualisation": "2026-11-23T00:00:00.000Z",
-   "url": "https://fr.jooble.org/jdp/793547762991597680"
-  },
-  {
    "id": "JB-6503491189979417000",
    "source": "Jooble (emploipublic.fr)",
    "intitule": "Adjoint au Directeur délégué gestion des personnels administratifs F/H",
@@ -2280,6 +2234,52 @@
    "dateCreation": "2026-11-23T00:00:00.000Z",
    "dateActualisation": "2026-11-23T00:00:00.000Z",
    "url": "https://fr.jooble.org/jdp/-6503491189979416804"
+  },
+  {
+   "id": "JB5035573263836534000",
+   "source": "Jooble (taleez.com)",
+   "intitule": "Comptable F/H",
+   "description": "...factures saisies dans le logiciel comptable,\n~ Analyser les comptes clients et la balance âgée,\n~ Assurer les relances et le recouvrement des factures clients,\n~ Saisir les paiements clients dans le logiciel comptable,\n~ Répondre aux questions des clients,...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
+   "entreprise": "CAP INGELEC",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "Bordeaux",
+   "codePostal": "",
+   "lat": 44.8624,
+   "lng": -0.5848,
+   "zoneLarge": false,
+   "typeContrat": "",
+   "typeContratLibelle": "Temps plein",
+   "dureeTravail": "Temps plein",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-11-23T00:00:00.000Z",
+   "dateActualisation": "2026-11-23T00:00:00.000Z",
+   "url": "https://fr.jooble.org/jdp/5035573263836534068"
+  },
+  {
+   "id": "JB793547762991597700",
+   "source": "Jooble (emploipublic.fr)",
+   "intitule": "Gestionnaire des ressources humaines F/H",
+   "description": "...première année (au prorata de la date d'arrivée)\n• Télétravail possible selon l'organisation du service\n• Participation à la protection sociale complémentaire et accès à des dispositifs d'action sociale\n• 75 % de prise en charge de l'abonnement aux transports en...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
+   "entreprise": "UNIVERSITE DE BORDEAUX",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "Talence",
+   "codePostal": "",
+   "lat": 44.8061,
+   "lng": -0.5918,
+   "zoneLarge": false,
+   "typeContrat": "MIS",
+   "typeContratLibelle": "Intérimaire",
+   "dureeTravail": "Temps partiel",
+   "salaire": "2 002 €",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-11-23T00:00:00.000Z",
+   "dateActualisation": "2026-11-23T00:00:00.000Z",
+   "url": "https://fr.jooble.org/jdp/793547762991597680"
   },
   {
    "id": "JB-2497214851541756400",
@@ -2581,52 +2581,6 @@
    "url": "https://fr.jooble.org/jdp/-8877262164219770639"
   },
   {
-   "id": "JB7697861498173819000",
-   "source": "Jooble (dogfinance.com)",
-   "intitule": "Chargé de Recouvrement (h/f)",
-   "description": "...L'Agence Adecco Tertiaire recrute pour l'un de ses clients, acteur majeur des télécommunications :  Un GESTIONNAIRE RECOUVREMENT H/F  Vos missions :\n Assurer le recouvrement des créances contentieuse\n Assurer le traitement des procédures collectives\n Assurer les...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "Adecco",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Bordeaux",
-   "codePostal": "",
-   "lat": 44.8624,
-   "lng": -0.5848,
-   "zoneLarge": false,
-   "typeContrat": "MIS",
-   "typeContratLibelle": "Intérimaire",
-   "dureeTravail": "",
-   "salaire": "",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-11-18T19:41:55.953Z",
-   "dateActualisation": "2026-11-18T19:41:55.953Z",
-   "url": "https://fr.jooble.org/jdp/7697861498173818674"
-  },
-  {
-   "id": "JB5729242662499626000",
-   "source": "Jooble (dogfinance.com)",
-   "intitule": "CONSEILLER CLIENTELE recouvrement H/F",
-   "description": "...L'agence Adecco Tertiaire de Bruges, recrute pour son client, organisme de crédit :  CONSEILLER CLIENTELE RECOUVREMENT H/F  expérience en recouvrement  Vous mettez en œuvre le recouvrement des créances au stade amiable en dégagez des solutions adaptées à la situation...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "Adecco",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Canéjan",
-   "codePostal": "",
-   "lat": 44.7572,
-   "lng": -0.659,
-   "zoneLarge": false,
-   "typeContrat": "MIS",
-   "typeContratLibelle": "Intérimaire",
-   "dureeTravail": "",
-   "salaire": "2 100 €",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-11-18T19:41:55.670Z",
-   "dateActualisation": "2026-11-18T19:41:55.670Z",
-   "url": "https://fr.jooble.org/jdp/5729242662499626324"
-  },
-  {
    "id": "EUMjE2UEJQUCA5",
    "source": "EURES",
    "intitule": "Chargé de Recouvrement (H/F)",
@@ -2647,7 +2601,16 @@
    "metier": "",
    "dateCreation": "2026-11-18T11:17:04.000Z",
    "dateActualisation": "2026-12-04T19:46:34.000Z",
-   "url": "https://candidat.francetravail.fr/offres/recherche/detail/216PBPP"
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/216PBPP",
+   "autresIds": [
+    "JB7697861498173819000"
+   ],
+   "autresSources": [
+    {
+     "source": "Jooble (dogfinance.com)",
+     "url": "https://fr.jooble.org/jdp/7697861498173818674"
+    }
+   ]
   },
   {
    "id": "EUMjE2TkdSViA5",
@@ -2763,6 +2726,29 @@
    "dateCreation": "2026-11-16T00:00:00.000Z",
    "dateActualisation": "2026-11-16T00:00:00.000Z",
    "url": "https://fr.jooble.org/jdp/6573112368950011041"
+  },
+  {
+   "id": "JB7488546827979676000",
+   "source": "Jooble (emploipublic.fr)",
+   "intitule": "Chargé de projet européen Marie Curie F/H",
+   "description": "...première année (au prorata de la date d'arrivée)\n· Télétravail possible selon l'organisation du service\n· Participation à la protection sociale complémentaire et accès à des dispositifs d'action sociale\n· 75 % de prise en charge de l'abonnement aux transports en...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
+   "entreprise": "UNIVERSITE DE BORDEAUX",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "Bordeaux",
+   "codePostal": "",
+   "lat": 44.8624,
+   "lng": -0.5848,
+   "zoneLarge": false,
+   "typeContrat": "MIS",
+   "typeContratLibelle": "Intérimaire",
+   "dureeTravail": "Temps partiel",
+   "salaire": "2 460 € a 3 360 €",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-11-16T00:00:00.000Z",
+   "dateActualisation": "2026-11-16T00:00:00.000Z",
+   "url": "https://fr.jooble.org/jdp/7488546827979675371"
   },
   {
    "id": "EUODgyNDk2NiA5",
@@ -2970,6 +2956,29 @@
    "dateCreation": "2026-11-09T17:42:34.017Z",
    "dateActualisation": "2026-11-09T17:42:34.017Z",
    "url": "https://fr.jooble.org/jdp/-5985493967384932524"
+  },
+  {
+   "id": "JB7166464597053949000",
+   "source": "Jooble (jobsbylevel.com)",
+   "intitule": "Développeur(se) - Java Angular & Cloud - Services Publics - Bordeaux",
+   "description": "...l’ensemble des acteurs qui exercent une mission de service public dans les domaines de l'emploi et du social. Nos clients sont notamment les organismes de protection sociale de la santé, de la retraite et de la famille, et également de grands acteurs du secteur de l’emploi...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
+   "entreprise": "Sopra Steria",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "Mérignac",
+   "codePostal": "",
+   "lat": 44.8313,
+   "lng": -0.682,
+   "zoneLarge": false,
+   "typeContrat": "",
+   "typeContratLibelle": "Temps plein",
+   "dureeTravail": "Temps plein",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-11-09T13:40:41.328Z",
+   "dateActualisation": "2026-11-09T13:40:41.328Z",
+   "url": "https://fr.jooble.org/jdp/7166464597053949073"
   },
   {
    "id": "CSPO033261109000172",
