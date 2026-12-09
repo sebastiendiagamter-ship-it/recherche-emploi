@@ -162,6 +162,7 @@ async function laBonneBoite() {
     for (let page = 1; page <= 2; page++) {
       const qs = new URLSearchParams({ latitude: String(z.lat), longitude: String(z.lng), distance: String(z.rayonKm), page: String(page), page_size: '100', sort_by: 'hiring_potential', sort_direction: 'desc' });
       if (job) qs.set('job', job);
+      else for (const g of 'ABCDEFGHIJKLMN') qs.append('granddomain', g); // métier pas encore choisi : tous les secteurs
       let r;
       for (let essai = 0; essai < 3; essai++) {
         r = await fetch(`https://api.francetravail.io/partenaire/labonneboite/v2/recherche?${qs}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
