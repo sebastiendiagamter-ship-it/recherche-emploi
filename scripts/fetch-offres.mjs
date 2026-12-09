@@ -315,15 +315,40 @@ async function jooble() {
   if (!motsCles.length) return [];
   const jb = { lieu: 'Léognan', rayonKm: '26', pages: 2, ...(config.jooble || {}) };
   const depuis = new Date(Date.now() - joursMax * 864e5).toISOString().slice(0, 10);
+  // Jooble a un site par pays : la clé est en général rattachée à fr.jooble.org.
+  const appel = async (hote, corps) => {
+    const r = await fetch(`https://${hote}/api/${encodeURIComponent(cle)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps),
+    });
+    if (!r.ok) throw new Error(`Jooble ${hote} ${r.status} : ${(await r.text()).slice(0, 200)}`);
+    return r.json();
+  };
+  // Choix du réglage qui répond, testé sur le premier métier.
+  const essais = [];
+  for (const hote of [...new Set([jb.hote, 'fr.jooble.org', 'jooble.org'].filter(Boolean))]) {
+    for (const lieu of [...new Set([jb.lieu, 'Bordeaux', 'Gironde'])]) {
+      for (const avecDate of [true, false]) essais.push({ hote, lieu, avecDate });
+    }
+  }
+  let reglage = null;
+  for (const e of essais) {
+    try {
+      const j = await appel(e.hote, { keywords: motsCles[0], location: e.lieu, radius: String(jb.rayonKm), page: '1', ...(e.avecDate ? { datecreatedfrom: depuis } : {}) });
+      diag.Jooble.push(`essai ${e.hote} « ${e.lieu} »${e.avecDate ? '' : ' sans date'} : ${j.totalCount ?? '?'}`);
+      if ((j.totalCount || (j.jobs || []).length) > 0) { reglage = e; break; }
+    } catch (err) {
+      diag.Jooble.push(`essai ${e.hote} : ${String(err.message).slice(0, 120)}`);
+    }
+    await sleep(500);
+  }
+  if (!reglage) return [];
   const out = [];
   for (const expr of motsCles) {
     for (let page = 1; page <= jb.pages; page++) {
-      const r = await fetch(`https://jooble.org/api/${encodeURIComponent(cle)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ keywords: expr, location: jb.lieu, radius: String(jb.rayonKm), page: String(page), ResultOnPage: '50', datecreatedfrom: depuis }),
+      const j = await appel(reglage.hote, {
+        keywords: expr, location: reglage.lieu, radius: String(jb.rayonKm), page: String(page), ResultOnPage: '50',
+        ...(reglage.avecDate ? { datecreatedfrom: depuis } : {}),
       });
-      if (!r.ok) throw new Error(`Jooble ${r.status} : ${(await r.text()).slice(0, 200)}`);
-      const j = await r.json();
       const lot = j.jobs || [];
       console.log(`Jooble « ${expr} » page ${page} : ${lot.length} / ${j.totalCount ?? '?'}`);
       diag.Jooble.push(`${expr} p${page} : ${lot.length}/${j.totalCount ?? '?'}`);
