@@ -116,8 +116,12 @@ async function eures() {
         recentes++;
         const nuts = (x.locationMap?.FR || []).map((c) => c.toUpperCase());
         if (!nuts.some((c) => eu.departementsNuts.includes(c))) continue;
-        const texte = norm(`${x.title} ${x.description}`);
-        if (!mots.every((m) => texte.includes(m))) continue;
+        // Pertinence : tous les mots dans l'intitulé, ou l'expression entière (mots qui se suivent) dans l'annonce
+        const titre = norm(x.title);
+        const suite = (t) => ' ' + norm(t).split(' ').filter((m) => m.length > 2 && !MOTS_VIDES.has(m)).join(' ') + ' ';
+        const dansTitre = mots.every((m) => titre.includes(m));
+        const dansTexte = suite(`${x.title} ${x.description}`).includes(' ' + mots.join(' ') + ' ');
+        if (!dansTitre && !dansTexte) continue;
         if (!gardees.has(x.id)) gardees.set(x.id, { brut: x, expr });
       }
       console.log(`EURES « ${expr} » page ${page} : ${lot.length} offres (${j.numberRecords} au total), ${gardees.size} retenues en Gironde`);
