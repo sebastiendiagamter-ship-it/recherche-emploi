@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-09T15:52:09.829Z",
+ "genere": "2026-12-09T16:24:04.205Z",
  "demo": false,
  "sources": [
   "EURES",
@@ -34,8 +34,8 @@
    "offres": 0,
    "detail": [
     "connexion imap.gmail.com réussie",
-    "5 e-mails reçus depuis le 2026-11-08",
-    "expéditeurs non reconnus : me.com, accounts.google.com"
+    "2 e-mails reçus depuis le 2026-11-08",
+    "expéditeurs non reconnus : me.com"
    ]
   },
   "France Travail": {
@@ -577,29 +577,6 @@
    "url": "https://fr.jooble.org/jdp/-7737051861284287719"
   },
   {
-   "id": "JB7553014738705556000",
-   "source": "Jooble (fhf.fr)",
-   "intitule": "Gestionnaire Finances Promotion Interne - H/F",
-   "description": "...régulières (notamment pour nouveaux projets, clôtures, cas particuliers)Missions spécifiques/Particularités du poste1/ Contribuer à un recouvrement performant des sommes facturéesMise à disposition de la Trésorerie des informations nécessaires à la réalisation de relance...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
-   "entreprise": "",
-   "entrepriseDescription": "",
-   "entrepriseUrl": "",
-   "lieu": "Bordeaux",
-   "codePostal": "",
-   "lat": 44.8624,
-   "lng": -0.5848,
-   "zoneLarge": false,
-   "typeContrat": "MIS",
-   "typeContratLibelle": "Intérimaire",
-   "dureeTravail": "Temps partiel",
-   "salaire": "",
-   "experience": "",
-   "metier": "",
-   "dateCreation": "2026-12-08T15:43:01.392Z",
-   "dateActualisation": "2026-12-08T15:43:01.392Z",
-   "url": "https://fr.jooble.org/jdp/7553014738705556312"
-  },
-  {
    "id": "EUMjE3S0hYQiA5",
    "source": "EURES",
    "intitule": "Contrôleur de gestion (H/F)",
@@ -621,6 +598,29 @@
    "dateCreation": "2026-12-08T11:06:51.000Z",
    "dateActualisation": "2026-12-08T11:06:52.000Z",
    "url": "https://candidat.francetravail.fr/offres/recherche/detail/217KHXB"
+  },
+  {
+   "id": "JB8376581587580472000",
+   "source": "Jooble (softy.pro)",
+   "intitule": "Gestionnaire finances promotion interne - h/f",
+   "description": "...notamment pour nouveaux projets, clôtures, cas particuliers)\n Missions spécifiques/Particularités du poste\n1/ Contribuer à un recouvrement performant des sommes facturées\n Mise à disposition de la Trésorerie des informations nécessaires à la réalisation de relance...\n\n(Extrait de l’annonce : le texte complet est sur la page d’origine.)",
+   "entreprise": "CENTRE HOSPITALIER UNIVERSITAIRE DE BORDEAUX",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "Talence",
+   "codePostal": "",
+   "lat": 44.8061,
+   "lng": -0.5918,
+   "zoneLarge": false,
+   "typeContrat": "MIS",
+   "typeContratLibelle": "Intérimaire",
+   "dureeTravail": "Temps partiel",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-08T10:05:11.284Z",
+   "dateActualisation": "2026-12-08T10:05:11.284Z",
+   "url": "https://fr.jooble.org/jdp/8376581587580472267"
   },
   {
    "id": "EUMjE3SkdCRCA5",
