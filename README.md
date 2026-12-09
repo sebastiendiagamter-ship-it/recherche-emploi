@@ -32,13 +32,13 @@ offres du jour (Adzuna) dans un cercle réglable autour de la maison, suivi des 
 - **iPhone** : ouvrir l'adresse dans Safari → bouton Partager → *Sur l'écran d'accueil*.
 - **PC** : ouvrir l'adresse dans Chrome ou Edge → icône « Installer » dans la barre d'adresse (ou simple favori).
 
-## Offres Indeed
+## D'où viennent les annonces
 
-Indeed n'a pas d'API publique : l'appli ne va pas chercher ses offres toute seule. Elle propose :
-- dans l'onglet **Offres**, des recherches prêtes (Indeed, France Travail, LinkedIn, Hellowork) pour chaque métier, dans le cercle autour de la maison ;
-- sur **ordinateur**, le bouton **« ➕ Ma recherche d'emploi »** à glisser une fois dans la barre de favoris : sur une offre Indeed, un clic l'envoie dans l'appli avec le poste, l'entreprise, la ville, le contrat, le salaire et le texte complet de l'annonce ;
-- sur **iPhone**, Partager → Copier dans l'offre Indeed, puis « ＋ Ajouter une offre » et coller ;
-- les **alertes e-mail Indeed** (sur la page de résultats) pour recevoir chaque jour les nouvelles offres.
+Chaque matin vers 6 h, le robot GitHub (« Offres du jour ») récupère automatiquement :
+- **les annonces** publiées en Gironde pour les métiers de `config.json` (`motsCles`), via **EURES**, le portail européen de l'emploi : il reprend les offres de France Travail et de ses sites partenaires. Chaque annonce a son texte complet et son lien de candidature ;
+- **les entreprises qui recrutent** (La Bonne Boîte – France Travail), pour les candidatures spontanées.
+
+Indeed n'a pas d'API publique et interdit la récupération automatique : ses offres ne sont pas importées. Une offre vue ailleurs peut toujours être ajoutée avec « ＋ Ajouter une offre ».
 
 ## Le cercle de recherche
 
