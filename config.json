@@ -38,7 +38,8 @@
   "exclusions": {
     "mots": [
       "financier",
-      "comptabilite"
+      "comptabilite",
+      "gestionnaire comptable"
     ],
     "employeurs": [
       "le paradis de bazas"
