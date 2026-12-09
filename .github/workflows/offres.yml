@@ -36,7 +36,17 @@ jobs:
         run: |
           git config user.name "offres-bot"
           git config user.email "offres-bot@users.noreply.github.com"
-          git add data/
-          git diff --cached --quiet || git commit -m "Offres et entreprises du $(date +%F)"
-          git pull --rebase --autostash origin main
-          git push
+          # Les nouveaux fichiers sont mis de côté, puis recopiés sur la dernière version du dépôt :
+          # aucun conflit possible, même si le dépôt a changé pendant la recherche.
+          rm -rf /tmp/data-nouveau && cp -r data /tmp/data-nouveau
+          for essai in 1 2 3; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp -r /tmp/data-nouveau/. data/
+            git add data/
+            if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
+            git commit -q -m "Offres et entreprises du $(date +%F)"
+            if git push -q origin HEAD:main; then exit 0; fi
+            echo "Envoi refusé (essai $essai), nouvel essai…"; sleep 10
+          done
+          exit 1
