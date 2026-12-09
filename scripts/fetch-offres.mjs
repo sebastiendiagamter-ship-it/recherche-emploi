@@ -4,6 +4,8 @@
 // Sources (chacune utilisée si ses secrets GitHub sont présents) :
 //   - Adzuna (source principale)  : ADZUNA_APP_ID, ADZUNA_APP_KEY  -> developer.adzuna.com
 //   - France Travail (facultatif) : FT_CLIENT_ID, FT_CLIENT_SECRET -> francetravail.io
+//   - La Bonne Boîte (mêmes identifiants France Travail) : entreprises à fort potentiel
+//     d'embauche dans les 6 mois -> data/entreprises.json (candidatures spontanées)
 //     L'API « Offres d'emploi » n'est plus en libre-service : sans habilitation, cette source
 //     est simplement ignorée.
 // Si aucune source ne répond, le fichier existant est conservé.
@@ -140,6 +142,77 @@ async function franceTravail() {
   }
   return out;
 }
+
+/* ================= LA BONNE BOÎTE (entreprises qui recrutent) ================= */
+async function laBonneBoite() {
+  const { FT_CLIENT_ID, FT_CLIENT_SECRET } = process.env;
+  if (!FT_CLIENT_ID || !FT_CLIENT_SECRET) { console.log('La Bonne Boîte : identifiants France Travail absents.'); return null; }
+  const jeton = await fetch('https://authentification-partenaire.francetravail.io/connexion/oauth2/access_token?realm=%2Fpartenaire', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: FT_CLIENT_ID, client_secret: FT_CLIENT_SECRET, scope: 'search office api_labonneboitev2' }),
+  });
+  if (!jeton.ok) throw new Error(`jeton La Bonne Boîte refusé (${jeton.status}) : ${(await jeton.text()).slice(0, 200)}`);
+  const token = (await jeton.json()).access_token;
+  const z = { lat: 44.7286, lng: -0.6003, rayonKm: 30, ...(config.zone || {}) };
+  const metiers = motsCles.length ? motsCles : [''];
+  const parSiret = new Map();
+  let premier = true;
+  for (const job of metiers) {
+    for (let page = 1; page <= 2; page++) {
+      const qs = new URLSearchParams({ latitude: String(z.lat), longitude: String(z.lng), distance: String(z.rayonKm), page: String(page), page_size: '100', sort_by: 'hiring_potential', sort_direction: 'desc' });
+      if (job) qs.set('job', job);
+      let r;
+      for (let essai = 0; essai < 3; essai++) {
+        r = await fetch(`https://api.francetravail.io/partenaire/labonneboite/v2/recherche?${qs}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+        if (r.status !== 429) break;
+        await sleep(2000 * (essai + 1));
+      }
+      if (r.status === 204) break;
+      if (!r.ok) throw new Error(`recherche La Bonne Boîte ${r.status} : ${(await r.text()).slice(0, 300)}`);
+      const j = await r.json();
+      const items = j.items || [];
+      if (premier && items[0]) { console.log('Exemple de réponse La Bonne Boîte :', JSON.stringify(items[0]).slice(0, 600)); premier = false; }
+      const libelle = j.resolved_params?.jobs?.map((x) => x.display).filter(Boolean).join(', ') || job;
+      console.log(`La Bonne Boîte « ${job || 'tous métiers'} » (${libelle || '-'}) page ${page} : ${items.length} / ${j.hits ?? '?'}`);
+      for (const e of items) {
+        const cle = e.siret || String(e.id);
+        const x = parSiret.get(cle);
+        const potentiel = Number(e.hiring_potential) || 0;
+        if (x) { x.potentiel = Math.max(x.potentiel, potentiel); if (job && !x.metiers.includes(job)) x.metiers.push(job); continue; }
+        const eff = [e.headcount_min, e.headcount_max].filter((v) => v !== null && v !== undefined && v !== '');
+        parSiret.set(cle, {
+          id: 'LBB' + cle,
+          siret: e.siret || '',
+          nom: sansHtml(e.company_name || e.office_name || 'Entreprise'),
+          enseigne: e.office_name && e.office_name !== e.company_name ? sansHtml(e.office_name) : '',
+          secteur: e.naf_label || '',
+          effectif: eff.length === 2 && eff[0] !== eff[1] ? `${eff[0]} à ${eff[1]} salariés` : eff.length ? `${eff[eff.length - 1]} salariés` : '',
+          ville: e.city || '',
+          codePostal: e.postcode || '',
+          lat: Number(e.location?.latitude) || null,
+          lng: Number(e.location?.longitude) || null,
+          potentiel,
+          fort: !!e.is_high_potential,
+          metiers: job ? [job] : [],
+          url: e.siret ? `https://annuaire-entreprises.data.gouv.fr/etablissement/${e.siret}` : '',
+        });
+      }
+      if (items.length < 100) break;
+      await sleep(600); // 2 appels par seconde au maximum
+    }
+    await sleep(600);
+  }
+  const entreprises = [...parSiret.values()].sort((a, b) => b.potentiel - a.potentiel);
+  await mkdir(new URL('../data/', import.meta.url), { recursive: true });
+  await writeFile(new URL('../data/entreprises.json', import.meta.url), JSON.stringify({
+    genere: new Date().toISOString(), source: 'La Bonne Boîte – France Travail', metiers: motsCles, nombre: entreprises.length, entreprises,
+  }, null, 1));
+  console.log(`${entreprises.length} entreprises écrites dans data/entreprises.json`);
+  return entreprises.length;
+}
+
+try { await laBonneBoite(); } catch (e) { console.warn('La Bonne Boîte ignorée : ' + e.message); }
 
 /* ================= ASSEMBLAGE ================= */
 const offres = [];

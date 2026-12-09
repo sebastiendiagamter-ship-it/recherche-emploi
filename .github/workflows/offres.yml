@@ -1,10 +1,8 @@
 name: Offres du jour
 
 on:
-  # Récupération automatique en pause : aucune source d'offres en libre accès pour l'instant
-  # (API France Travail sur demande, pas d'API Indeed). Retirer les # pour la relancer chaque matin.
-  # schedule:
-  #   - cron: '17 5 * * *'
+  schedule:
+    - cron: '17 5 * * *'   # chaque matin vers 6 h 17 (heure de Paris en hiver)
   workflow_dispatch:        # bouton « Run workflow » pour lancer à la main
 
 permissions:
@@ -22,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Récupérer les offres (Adzuna, France Travail si habilité)
+      - name: Récupérer les offres et les entreprises qui recrutent
         env:
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
@@ -33,6 +31,6 @@ jobs:
         run: |
           git config user.name "offres-bot"
           git config user.email "offres-bot@users.noreply.github.com"
-          git add data/offres.json
-          git diff --cached --quiet || git commit -m "Offres du $(date +%F)"
+          git add data/
+          git diff --cached --quiet || git commit -m "Offres et entreprises du $(date +%F)"
           git push

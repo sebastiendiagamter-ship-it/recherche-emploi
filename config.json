@@ -1,5 +1,5 @@
 {
-  "_aide": "Réglages de la récupération quotidienne des offres. motsCles : expressions recherchées (remplies automatiquement par l'appli après l'étude du CV). adzuna.ou / adzuna.rayonKm : zone couverte par Adzuna (l'appli filtre ensuite avec son propre cercle). departements, codesROME, typesContrat : utilisés seulement par France Travail, si l'accès à son API est accordé. Tant que motsCles est vide : offres des deux derniers jours autour de Bordeaux (mode démonstration).",
+  "_aide": "Réglages de la récupération quotidienne des offres. motsCles : expressions recherchées (remplies automatiquement par l'appli après l'étude du CV). adzuna.ou / adzuna.rayonKm : zone couverte par Adzuna (l'appli filtre ensuite avec son propre cercle). departements, codesROME, typesContrat : utilisés seulement par France Travail, si l'accès à son API est accordé. zone : centre et rayon (km) de la recherche La Bonne Boîte (entreprises qui recrutent). Tant que motsCles est vide : offres des deux derniers jours autour de Bordeaux (mode démonstration).",
   "motsCles": [],
   "codesROME": [],
   "departements": [
@@ -11,5 +11,10 @@
     "ou": "Bordeaux",
     "rayonKm": 60,
     "pagesParRecherche": 4
+  },
+  "zone": {
+    "lat": 44.7286,
+    "lng": -0.6003,
+    "rayonKm": 30
   }
 }

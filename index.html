@@ -337,6 +337,19 @@ function carteRechercheHTML() {
 
 /* ---------- Offres ---------- */
 let OFFRES = [], META = null, ERREUR_OFFRES = '';
+let ENTREPRISES = [], META_E = null;
+async function chargerEntreprises() {
+  try {
+    const r = await fetch('data/entreprises.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    META_E = await r.json(); ENTREPRISES = META_E.entreprises || [];
+  } catch { /* pas encore de fichier */ }
+}
+function entreprisesZone() {
+  return ENTREPRISES.map((e) => ({ ...e, dist: e.lat && e.lng ? distanceKm(S.zone, e) : null }))
+    .filter((e) => (e.dist == null ? S.zone.sansLieu : e.dist <= S.zone.rayon))
+    .filter((e) => !candidaturesActives().some((c) => c.offreId === e.id));
+}
 async function chargerOffres() {
   try {
     const r = await fetch('data/offres.json?t=' + Date.now(), { cache: 'no-store' });
@@ -458,6 +471,9 @@ function vueOffres() {
   const tri = { score: (a, b) => b.score - a.score || (b.dateCreation || '').localeCompare(a.dateCreation || ''), date: (a, b) => (b.dateCreation || '').localeCompare(a.dateCreation || ''), distance: (a, b) => (a.dist ?? 999) - (b.dist ?? 999) }[filtres.tri];
   l.sort(tri);
 
+  const ents = entreprisesZone();
+  const entsVisibles = ents.filter((e) => etatOffre(e.id) !== 'ecartee');
+  cpt.entreprises = entsVisibles.length;
   const contratsDispo = [...new Set(zone.map((o) => o.typeContrat).filter(Boolean))];
   const auto = OFFRES.length > 0;
   const majTxt = auto && META?.genere ? `Mises à jour ${ilya(META.genere)} (${fmtDateHeure(META.genere)})` : 'Offres repérées sur Indeed et les autres sites';
@@ -471,7 +487,7 @@ function vueOffres() {
     ${META?.exemple ? `<div class="bandeau info">Ce sont des <b>offres d'exemple</b> pour essayer l'appli. Les vraies offres arriveront dès la première récupération automatique.</div>` : META?.demo ? `<div class="bandeau info">Métiers pas encore choisis : ce sont les offres des deux derniers jours autour de Bordeaux. <a href="#reglages">Importe et fais étudier ton CV</a> pour recevoir des offres ciblées.</div>` : ''}
     ${!S.profil.motsCles ? `<div class="bandeau info">📄 <a href="#reglages">Importe ton CV dans Réglages</a> : Claude l'étudie, te propose des métiers et les offres sont ensuite classées selon ton profil.</div>` : ''}
     <div class="chips">
-      ${[['atrier', 'À trier'], ['gardee', '★ Gardées'], ['ecartee', 'Écartées'], ['toutes', 'Toutes']].map(([k, t]) => `<button class="chip ${filtres.liste === k ? 'on' : ''}" data-act="liste" data-v="${k}">${t}<span class="n">${cpt[k]}</span></button>`).join('')}
+      ${[['atrier', 'À trier'], ['gardee', '★ Gardées'], ['ecartee', 'Écartées'], ['toutes', 'Toutes'], ...(ENTREPRISES.length ? [['entreprises', '🏢 Entreprises qui recrutent']] : [])].map(([k, t]) => `<button class="chip ${filtres.liste === k ? 'on' : ''}" data-act="liste" data-v="${k}">${t}<span class="n">${cpt[k]}</span></button>`).join('')}
     </div>
     <div class="barre">
       <input type="search" id="q" placeholder="Rechercher (poste, entreprise, ville…)" value="${esc(filtres.q)}">
@@ -479,7 +495,7 @@ function vueOffres() {
       <select id="contrat"><option value="">Tous contrats</option>${contratsDispo.map((c) => `<option value="${esc(c)}">${esc(CONTRATS[c] || c)}</option>`).join('')}</select>
       <button class="btn" data-act="mode">${filtres.mode === 'liste' ? '🗺 Carte' : '☰ Liste'}</button>
     </div>
-    ${filtres.mode === 'carte' ? '<div id="carteOffres"></div>' : `<div class="liste">${l.length ? l.map(carteOffreHTML).join('') : `<div class="vide">${!cpt.toutes ? 'Aucune offre enregistrée pour l’instant.<br>Cherche avec les boutons Indeed ci-dessus, puis ajoute les offres qui te plaisent avec « ＋ Ajouter une offre ».' : filtres.liste === 'atrier' ? 'Tout est trié 👍' : 'Aucune offre ici pour le moment.'}</div>`}</div>`}
+    ${filtres.liste === 'entreprises' ? listeEntreprisesHTML(entsVisibles) : filtres.mode === 'carte' ? '<div id="carteOffres"></div>' : `<div class="liste">${l.length ? l.map(carteOffreHTML).join('') : `<div class="vide">${!cpt.toutes ? 'Aucune offre enregistrée pour l’instant.<br>Cherche avec les boutons Indeed ci-dessus, puis ajoute les offres qui te plaisent avec « ＋ Ajouter une offre ».' : filtres.liste === 'atrier' ? 'Tout est trié 👍' : 'Aucune offre ici pour le moment.'}</div>`}</div>`}
   `;
   $('#tri').value = filtres.tri; $('#contrat').value = filtres.contrat;
   const fav = $('#favori');
@@ -487,7 +503,45 @@ function vueOffres() {
   $('#q').addEventListener('input', (e) => { filtres.q = e.target.value; clearTimeout(window._qT); window._qT = setTimeout(() => { const pos = e.target.selectionStart; vueOffres(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }, 250); });
   $('#tri').addEventListener('change', (e) => { filtres.tri = e.target.value; vueOffres(); });
   $('#contrat').addEventListener('change', (e) => { filtres.contrat = e.target.value; vueOffres(); });
-  if (filtres.mode === 'carte') dessinerCarteOffres(l);
+  if (filtres.mode === 'carte' && filtres.liste !== 'entreprises') dessinerCarteOffres(l);
+}
+function listeEntreprisesHTML(liste) {
+  const tri = [...liste].sort((a, b) => (b.fort - a.fort) || (b.potentiel - a.potentiel) || ((a.dist ?? 999) - (b.dist ?? 999)));
+  const metiers = META_E?.metiers?.length ? META_E.metiers.join(', ') : '';
+  return `<div class="bandeau info">Entreprises qui envisagent de recruter dans les 6 prochains mois${metiers ? ` pour : <b>${esc(metiers)}</b>` : ' (tous métiers : importe ton CV pour cibler)'}, dans ton cercle. Idéal pour une <b>candidature spontanée</b>. Mise à jour ${esc(ilya(META_E?.genere))}.</div>
+    <div class="liste">${tri.length ? tri.map(carteEntrepriseHTML).join('') : '<div class="vide">Aucune entreprise dans ton cercle pour le moment.</div>'}</div>
+    <p class="sous" style="margin-top:10px;text-align:center">Données : <b>La Bonne Boîte</b> – France Travail (licence ouverte Etalab)</p>`;
+}
+function carteEntrepriseHTML(e) {
+  return `<article class="offre">
+    <div class="o-top"><h3>${esc(e.enseigne || e.nom)}</h3>${e.fort ? '<span class="score haut" title="Fort potentiel d’embauche">Fort potentiel</span>' : `<span class="score moyen" title="Potentiel d’embauche">${Math.round(e.potentiel)}</span>`}</div>
+    <div class="o-meta">${e.enseigne ? esc(e.nom) + ' · ' : ''}${esc(e.secteur || 'Secteur non précisé')}</div>
+    <div class="o-meta">${esc(e.ville || '')}${e.dist != null ? ` · ${Math.round(e.dist)} km` : ''}</div>
+    <div class="tags">${e.effectif ? `<span class="tag">${esc(e.effectif)}</span>` : ''}${(e.metiers || []).map((m) => `<span class="tag pri">${esc(m)}</span>`).join('')}</div>
+    <div class="o-actions">
+      <button class="btn mini pri" data-act="spontanee" data-id="${esc(e.id)}">✉️ Candidature spontanée</button>
+      ${e.url ? `<a class="btn mini" href="${esc(e.url)}" target="_blank" rel="noopener">Fiche ↗</a>` : ''}
+      <button class="btn mini" data-act="ecarterEnt" data-id="${esc(e.id)}">Écarter</button>
+    </div>
+  </article>`;
+}
+function creerCandidatureSpontanee(id) {
+  const e = ENTREPRISES.find((x) => x.id === id); if (!e) return;
+  const metier = (e.metiers || [])[0] || metiersRecherche()[0] || '';
+  const offre = {
+    id: e.id, source: 'La Bonne Boîte', spontanee: true,
+    intitule: 'Candidature spontanée' + (metier ? ' – ' + metier : ''),
+    entreprise: e.enseigne || e.nom, lieu: e.ville, lat: e.lat, lng: e.lng, url: e.url,
+    description: `Entreprise repérée par La Bonne Boîte (France Travail) : elle envisage de recruter dans les 6 prochains mois${metier ? ' pour le métier « ' + metier + ' »' : ''}.\nSecteur : ${e.secteur || 'non précisé'}.${e.effectif ? '\nEffectif : ' + e.effectif + '.' : ''}\nAucune offre n'est publiée : il s'agit d'une candidature spontanée.`,
+    entrepriseDescription: [e.secteur, e.effectif].filter(Boolean).join(' – '),
+    dateCreation: maintenant(),
+  };
+  const c = { id: 'C' + uid(), offreId: e.id, offre, statut: 'a_envoyer', creee: maintenant(), maj: maintenant(), dateEnvoi: '', relances: [], dateEntretien: '', notes: '', lettre: '', preparation: '' };
+  S.candidatures.push(c);
+  S.offres[e.id] = { etat: 'gardee', vue: maintenant(), m: maintenant() };
+  noter('vue', e.id); noter('gardee', e.id);
+  enregistrer();
+  ouvrirCandidature(c.id);
 }
 function classeScore(s) { return s >= 70 ? 'haut' : s >= 45 ? 'moyen' : ''; }
 function carteOffreHTML(o) {
@@ -760,6 +814,19 @@ function promptPour(type, c) {
   const offre = `INTITULÉ : ${o.intitule}\nENTREPRISE : ${o.entreprise || 'non précisée'}\nLIEU : ${lieuCourt(o.lieu)}\nCONTRAT : ${o.typeContratLibelle || o.typeContrat || 'non précisé'} ${o.dureeTravail ? '— ' + o.dureeTravail : ''}\n\nANNONCE :\n${o.description || '(texte non fourni)'}\n${o.entrepriseDescription ? '\nPRÉSENTATION DE L’ENTREPRISE DANS L’ANNONCE :\n' + o.entrepriseDescription : ''}${o.url ? '\nLIEN : ' + o.url : ''}`;
   const cv = p.cv ? `\n\nCV DE ${prenom.toUpperCase()} :\n${p.cv}` : `\n\n(CV non fourni : laisse des [crochets] là où il faut des éléments de parcours.)`;
   const atouts = p.atouts ? `\n\nCE QUE ${prenom.toUpperCase()} VEUT METTRE EN AVANT :\n${p.atouts}` : '';
+  if (type === 'lettre' && o.spontanee) {
+    return `Tu aides ${prenom} à envoyer une candidature spontanée à l'entreprise ci-dessous, qui n'a publié aucune offre mais qui, d'après La Bonne Boîte (France Travail), envisage de recruter dans les 6 prochains mois. Rédige une lettre de candidature spontanée en français, à la première personne, sobre et chaleureuse, de 200 à 300 mots.
+
+Règles :
+- Pas de coordonnées ni d'en-tête : commence par « Objet : Candidature spontanée – … », puis « Madame, Monsieur, », le corps, une formule de politesse et le prénom « ${prenom} ».
+- Montre que la candidature est ciblée : relie le secteur de l'entreprise au parcours. Si tu connais cette entreprise, utilise ce que tu sais et signale entre [crochets] ce qui est à vérifier.
+- Propose 2 ou 3 apports concrets tirés du CV, puis un court échange ou un entretien.
+- N'invente aucune expérience : uniquement le CV ; les informations manquantes entre [crochets].
+- Réponds uniquement avec la lettre.
+
+=== ENTREPRISE ===
+${offre}${cv}${atouts}`;
+  }
   if (type === 'lettre') {
     return `Tu aides ${prenom} à postuler à l'offre ci-dessous. Rédige une lettre de motivation en français, à la première personne, sobre et chaleureuse, de 250 à 350 mots.
 
@@ -1345,6 +1412,8 @@ document.addEventListener('click', (e) => {
     case 'sync': synchroniser(true); break;
     case 'exporter': exporter(); break;
     case 'choisirCV': $('#fichierCV').click(); break;
+    case 'spontanee': creerCandidatureSpontanee(id); break;
+    case 'ecarterEnt': trier(id, 'ecartee'); rendre(); toast('Entreprise écartée.'); break;
     case 'rechLibre': { const q = $('#rechLibre').value.trim(); if (!q) { toast('Tape d’abord ce que tu cherches.'); break; } window.open(liensRecherche(q)[0][1], '_blank', 'noopener'); break; }
     case 'etudierCV': etudierCV(el); break;
     case 'lireAnalyse': try { appliquerAnalyse(lireJSONAnalyse($('#reponseAnalyse').value)); } catch (err) { toast('Réponse illisible : copie toute la réponse de Claude (' + err.message + ').', 5000); } break;
@@ -1355,10 +1424,10 @@ document.addEventListener('click', (e) => {
 
 /* ================= DÉMARRAGE ================= */
 window.addEventListener('hashchange', router);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { planifierSync(); chargerOffres().then(() => { if (!$('#voile').classList.contains('ouvert') && vueCourante !== 'reglages') rendre(); }); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { planifierSync(); Promise.all([chargerOffres(), chargerEntreprises()]).then(() => { if (!$('#voile').classList.contains('ouvert') && vueCourante !== 'reglages') rendre(); }); } });
 (async () => {
-  await chargerOffres();
-  if (!OFFRES.length) filtres.liste = 'toutes';
+  await Promise.all([chargerOffres(), chargerEntreprises()]);
+  if (!OFFRES.length) filtres.liste = ENTREPRISES.length && !S.manuelles.length ? 'entreprises' : 'toutes';
   if (!S.zone.commune && (S.zone.lat !== CENTRE_DEFAUT.lat || S.zone.lng !== CENTRE_DEFAUT.lng)) majCommune(S.zone);
   router();
   afficherEtatSync();
