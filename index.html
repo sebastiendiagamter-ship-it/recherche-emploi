@@ -84,6 +84,7 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 .tag{font-size:12.5px;background:#f0efea;color:#4a5160;border-radius:6px;padding:2px 7px;font-weight:600}
 .tag.pri{background:var(--pri-soft);color:var(--pri)}
 .tag.ok{background:var(--ok-soft);color:var(--ok)}
+.lien-x{border:0;background:none;color:inherit;cursor:pointer;padding:0 0 0 4px;font-size:12px;opacity:.7}
 .tag.src{background:#eef2f7;color:#3a4a5e}
 .tag.nouv{background:#fff1c2;color:#7a5600;font-weight:600}
 .tag.warn{background:var(--warn-soft);color:var(--warn)}
@@ -271,7 +272,7 @@ function etatVierge() {
     version: 1,
     maj: new Date(0).toISOString(),
     majReglages: new Date(0).toISOString(),
-    profil: { prenom: 'Claire', motsCles: '', exclure: '', contrats: [], temps: 'tous', cv: '', atouts: '' },
+    profil: { prenom: 'Claire', motsCles: '', exclure: '', contrats: [], temps: 'tous', cv: '', atouts: '', exclEmployeurs: '', exclContrats: [], exclPartiel: false, exclSites: [] },
     zone: { ...CENTRE_DEFAUT, rayon: 25, sansLieu: false },
     objectif: 5,
     relanceJours: 7,
@@ -367,10 +368,23 @@ async function chargerOffres() {
     if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     META = j; OFFRES = j.offres || []; ERREUR_OFFRES = '';
+    reprendreIdsFusionnes();
     majNouveautes();
   } catch (e) {
     ERREUR_OFFRES = "Impossible de lire le fichier des offres (data/offres.json).";
   }
+}
+// Quand le robot fusionne deux annonces identiques, l'état (gardée, écartée…) et les candidatures
+// posés sur l'ancien identifiant passent sur l'annonce conservée.
+function reprendreIdsFusionnes() {
+  let change = false;
+  for (const o of OFFRES) {
+    for (const a of o.autresIds || []) {
+      if (S.offres[a] && !S.offres[o.id]) { S.offres[o.id] = { ...S.offres[a], m: maintenant() }; change = true; }
+      for (const c of S.candidatures) if (c.offreId === a) { c.offreId = o.id; c.maj = maintenant(); change = true; }
+    }
+  }
+  if (change) enregistrer();
 }
 // Nouvelles annonces : celles apparues au dernier passage du robot, par rapport au passage précédent vu sur cet appareil.
 let NOUVELLES = new Set();
@@ -395,17 +409,32 @@ function majNouveautes() {
 }
 function toutesOffres() {
   const c = S.zone;
-  return [...OFFRES, ...S.manuelles.filter((o) => !o.supprime)].map((o) => {
+  const presentes = new Set(OFFRES.map((o) => o.id));
+  // Annonces gardées qui ne sont plus dans le fichier du robot : on les garde, signalées « plus en ligne ? »
+  const disparues = OFFRES.length ? Object.entries(S.offres).filter(([id, x]) => x.etat === 'gardee' && x.copie && !presentes.has(id)).map(([id, x]) => ({ ...x.copie, id, disparue: true })) : [];
+  return [...OFFRES, ...disparues, ...S.manuelles.filter((o) => !o.supprime)].map((o) => {
     const dist = o.lat && o.lng ? distanceKm(c, o) : null;
     const x = { ...o, dist };
     x.score = scorer(x);
     return x;
   });
 }
+// Règles posées en écartant des annonces (fenêtre « Pourquoi écarter ? ») ou dans Réglages
+function estExclue(o) {
+  const p = S.profil;
+  const emp = motsListe(p.exclEmployeurs), e = norm(o.entreprise);
+  if (e && emp.some((m) => e.includes(m))) return true;
+  if ((p.exclContrats || []).includes(o.typeContrat)) return true;
+  if (p.exclPartiel && norm(o.dureeTravail).includes('partiel')) return true;
+  const sites = p.exclSites || [];
+  if (sites.length && sourcesOffre(o).every((x) => sites.includes(x.site))) return true;
+  return false;
+}
 function scorer(o) {
   const t = norm(o.intitule + ' ' + (o.metier || '')), d = norm(o.description);
   const mc = motsListe(S.profil.motsCles), ex = motsListe(S.profil.exclure);
   if (ex.some((m) => t.includes(m))) return -1;
+  if (estExclue(o)) return -1;
   let s = 40;
   if (mc.length) {
     let hT = 0, hD = 0;
@@ -434,10 +463,17 @@ function marquerVue(id) {
   const x = S.offres[id] || {};
   if (!x.vue) { S.offres[id] = { ...x, vue: maintenant(), m: maintenant() }; noter('vue', id); enregistrer(); }
 }
+// Copie légère d'une annonce, pour la retrouver même si elle disparaît du fichier du robot
+function copieOffre(o) {
+  if (!o) return null;
+  const { dist, score, disparue, ...c } = o;
+  return { ...c, description: String(c.description || '').slice(0, 6000) };
+}
 function trier(id, etat) {
   const x = S.offres[id] || {};
   const nouvel = x.etat === etat ? '' : etat;
   S.offres[id] = { ...x, etat: nouvel, vue: x.vue || maintenant(), m: maintenant() };
+  if (nouvel === 'gardee' && !x.copie) { const o = OFFRES.find((y) => y.id === id); if (o) S.offres[id].copie = copieOffre(o); }
   if (!x.vue) noter('vue', id);
   if (nouvel === 'gardee') noter('gardee', id);
   enregistrer();
@@ -503,9 +539,9 @@ function vueOffres() {
   let l = filtres.liste === 'nouvelles' ? zone.filter((o) => NOUVELLES.has(o.id) && !etatOffre(o.id)) : zone.filter((o) => filtres.liste === 'toutes' || (filtres.liste === 'atrier' ? !etatOffre(o.id) : etatOffre(o.id) === filtres.liste));
   if (filtres.contrat) l = l.filter((o) => o.typeContrat === filtres.contrat);
   const sourcesDispo = {};
-  for (const o of l) { const g = origine(o).groupe; sourcesDispo[g] = (sourcesDispo[g] || 0) + 1; }
+  for (const o of l) for (const g of new Set(sourcesOffre(o).map((x) => x.groupe))) sourcesDispo[g] = (sourcesDispo[g] || 0) + 1;
   if (filtres.source && !sourcesDispo[filtres.source]) filtres.source = '';
-  if (filtres.source) l = l.filter((o) => origine(o).groupe === filtres.source);
+  if (filtres.source) l = l.filter((o) => sourcesOffre(o).some((x) => x.groupe === filtres.source));
   if (filtres.q) { const q = motsListe(filtres.q.replace(/\s+/g, ',')); l = l.filter((o) => { const t = norm([o.intitule, o.entreprise, o.lieu, o.description].join(' ')); return q.every((m) => t.includes(m)); }); }
   const tri = { score: (a, b) => b.score - a.score || (b.dateCreation || '').localeCompare(a.dateCreation || ''), date: (a, b) => (b.dateCreation || '').localeCompare(a.dateCreation || ''), distance: (a, b) => (a.dist ?? 999) - (b.dist ?? 999) }[filtres.tri];
   l.sort(tri);
@@ -633,7 +669,7 @@ function carteOffreHTML(o) {
   return `<article class="offre ${e === 'ecartee' ? 'ecartee' : ''}" data-act="ouvrir" data-id="${esc(o.id)}">
     <div class="o-top"><h3>${!vue ? '<span title="Nouvelle" style="color:var(--pri)">● </span>' : ''}${esc(o.intitule)}</h3><span class="score ${classeScore(o.score)}" title="Pertinence">${o.score}</span></div>
     <div class="o-meta">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${o.dist != null ? ` · ${Math.round(o.dist)} km` : ''}</div>
-    <div class="tags">${NOUVELLES.has(o.id) ? '<span class="tag nouv">🆕 Nouvelle</span>' : ''}${o.typeContrat ? `<span class="tag pri">${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}<span class="tag">${esc(ilya(o.dateCreation))}</span>${o.zoneLarge ? '<span class="tag">Gironde, ville non précisée</span>' : ''}<span class="tag src" title="D’où vient l’annonce">${esc(origine(o).libelle)}</span>${c ? `<span class="tag ok">Candidature : ${esc(STATUTS[c.statut])}</span>` : ''}</div>
+    <div class="tags">${NOUVELLES.has(o.id) ? '<span class="tag nouv">🆕 Nouvelle</span>' : ''}${o.typeContrat ? `<span class="tag pri">${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}<span class="tag">${esc(ilya(o.dateCreation))}</span>${o.zoneLarge ? '<span class="tag">Gironde, ville non précisée</span>' : ''}${o.disparue ? '<span class="tag warn">⚠️ Plus en ligne ?</span>' : ''}<span class="tag src" title="D’où vient l’annonce">${esc(libelleSources(o))}</span>${c ? `<span class="tag ok">Candidature : ${esc(STATUTS[c.statut])}</span>` : ''}</div>
     <div class="o-actions">
       <button class="btn mini ${e === 'gardee' ? 'garde' : ''}" data-act="garder" data-id="${esc(o.id)}">${e === 'gardee' ? '★ Gardée' : '☆ Garder'}</button>
       <button class="btn mini" data-act="ecarter" data-id="${esc(o.id)}">${e === 'ecartee' ? 'Remettre' : 'Écarter'}</button>
@@ -644,14 +680,21 @@ function carteOffreHTML(o) {
 const ORDRE_SOURCES = ['Alertes e-mail', 'EURES', 'Jooble', 'Choisir le Service Public', 'Ajout manuel'];
 function origine(o) {
   const s = String(o.source || '');
-  if (/\(alerte e-mail\)/.test(s)) return { groupe: 'Alertes e-mail', libelle: '📧 Alerte e-mail ' + s.replace(/\s*\(alerte e-mail\)/, '') };
-  if (/^Jooble/.test(s)) { const site = (s.match(/\((.+)\)/) || [])[1]; return { groupe: 'Jooble', libelle: '🔎 Jooble' + (site ? ' · ' + site : '') }; }
-  if (o.manuel || s === 'Ajout manuel') return { groupe: 'Ajout manuel', libelle: '✍️ Ajout manuel' };
-  if (/Service Public/i.test(s)) return { groupe: 'Choisir le Service Public', libelle: '🏛️ Choisir le Service Public' };
-  if (/^EURES/.test(s)) return { groupe: 'EURES', libelle: '🇪🇺 EURES' };
-  if (/France Travail/i.test(s)) return { groupe: 'France Travail', libelle: 'France Travail' };
-  return { groupe: s || 'Autre', libelle: s || 'Autre' };
+  if (/\(alerte e-mail\)/.test(s)) { const n = s.replace(/\s*\(alerte e-mail\)/, ''); return { groupe: 'Alertes e-mail', libelle: '📧 Alerte e-mail ' + n, site: n, court: 'Alerte ' + n }; }
+  if (/^Jooble/.test(s)) { const site = (s.match(/\((.+)\)/) || [])[1]; return { groupe: 'Jooble', libelle: '🔎 Jooble' + (site ? ' · ' + site : ''), site: site || 'Jooble', court: site ? 'Jooble · ' + site : 'Jooble' }; }
+  if (o.manuel || s === 'Ajout manuel') return { groupe: 'Ajout manuel', libelle: '✍️ Ajout manuel', site: '', court: 'Ajout manuel' };
+  if (/Service Public/i.test(s)) return { groupe: 'Choisir le Service Public', libelle: '🏛️ Choisir le Service Public', site: 'Choisir le Service Public', court: 'Service Public' };
+  if (/^EURES/.test(s)) return { groupe: 'EURES', libelle: '🇪🇺 EURES', site: 'EURES', court: 'EURES' };
+  if (/France Travail/i.test(s)) return { groupe: 'France Travail', libelle: 'France Travail', site: 'France Travail', court: 'France Travail' };
+  return { groupe: s || 'Autre', libelle: s || 'Autre', site: s, court: s || 'Autre' };
 }
+// Toutes les sources d'une annonce (le robot fusionne la même offre trouvée sur plusieurs sites)
+function sourcesOffre(o) {
+  const l = [{ ...origine(o), url: o.url }];
+  for (const a of o.autresSources || []) { const x = origine(a); if (!l.some((y) => y.libelle === x.libelle)) l.push({ ...x, url: a.url }); }
+  return l;
+}
+const libelleSources = (o) => { const l = sourcesOffre(o); return l.length === 1 ? l[0].libelle : l[0].libelle + ' + ' + l.slice(1).map((x) => x.court).join(' + '); };
 const lieuCourt = (l) => String(l || '').replace(/^\d{2,3}\s*-\s*/, '').toLowerCase().replace(/(^|[\s-])\S/g, (m) => m.toUpperCase()) || 'Lieu non précisé';
 
 function dessinerCarteOffres(l) {
@@ -680,9 +723,11 @@ function ouvrirOffre(id) {
   const dist = o.lat ? Math.round(distanceKm(S.zone, o)) : null;
   ouvrir(`
     <div class="f-entete"><div><h2>${esc(o.intitule)}</h2><div class="sous">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${dist != null ? ` · ${dist} km` : ''}</div></div><button class="fermer" data-act="fermer" aria-label="Fermer">×</button></div>
-    <div class="tags">${o.typeContratLibelle || o.typeContrat ? `<span class="tag pri">${esc(o.typeContratLibelle || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}${o.salaire ? `<span class="tag">💶 ${esc(o.salaire)}</span>` : ''}${o.experience ? `<span class="tag">${esc(o.experience)}</span>` : ''}<span class="tag">Publiée ${esc(ilya(o.dateCreation))}</span><span class="tag src">${esc(origine(o).libelle)}</span></div>
+    <div class="tags">${o.typeContratLibelle || o.typeContrat ? `<span class="tag pri">${esc(o.typeContratLibelle || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}${o.salaire ? `<span class="tag">💶 ${esc(o.salaire)}</span>` : ''}${o.experience ? `<span class="tag">${esc(o.experience)}</span>` : ''}<span class="tag">Publiée ${esc(ilya(o.dateCreation))}</span><span class="tag src">${esc(libelleSources(o))}</span></div>
+    ${o.disparue ? '<div class="bandeau warn" style="margin-top:12px">⚠️ Cette annonce n’apparaît plus dans les recherches du robot : elle a peut-être été pourvue ou retirée (ou elle a plus d’un mois). Vérifie le lien avant de postuler.</div>' : ''}
     <div class="actions" style="margin:14px 0">
       ${o.url ? `<a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">${o.source === 'EURES' ? 'Voir l’annonce et postuler ↗' : 'Voir l’offre d’origine ↗'}</a>` : ''}
+      ${sourcesOffre(o).slice(1).filter((x) => x.url).map((x) => `<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Sur ${esc(x.court)} ↗</a>`).join('')}
       ${c ? `<button class="btn pri" data-act="ouvrirCand" data-id="${esc(c.id)}">Ma candidature (${esc(STATUTS[c.statut])})</button>` : `<button class="btn pri" data-act="postuler" data-id="${esc(id)}">✍️ Je postule : préparer ma candidature</button>`}
       <button class="btn ${e === 'gardee' ? 'garde' : ''}" data-act="garder" data-id="${esc(id)}" data-reouvrir="1">${e === 'gardee' ? '★ Gardée' : '☆ Garder'}</button>
       <button class="btn" data-act="ecarter" data-id="${esc(id)}" data-fermer="1">${e === 'ecartee' ? 'Remettre' : 'Écarter'}</button>
@@ -690,6 +735,87 @@ function ouvrirOffre(id) {
     <div class="desc">${mettreEnPage(o.description)}</div>
     ${o.entrepriseDescription ? `<div class="section"><h3>L'entreprise</h3><div class="sous" style="white-space:pre-line">${esc(o.entrepriseDescription)}</div></div>` : ''}
   `);
+}
+
+/* ----- Écarter une annonce : pourquoi ? ----- */
+const sansGenre = (t) => String(t || '').replace(/\((?:[hfx]\s*\/\s*)+[hfx]\)|\b[hfx]\s*\/\s*[hfx](?:\s*\/\s*[hfx])?\b|\(f\/h\/d\)|\bcdi\b|\bcdd\b|-\s*bordeaux.*$/gi, '').replace(/\s{2,}/g, ' ').replace(/[\s\-–(]+$/, '').trim();
+function ouvrirEcarter(id) {
+  const o = trouverOffre(id); if (!o) return;
+  const dist = o.lat ? Math.round(distanceKm(S.zone, o)) : null;
+  const src = sourcesOffre(o)[0];
+  const partiel = norm(o.dureeTravail).includes('partiel');
+  const opt = (cle, texte, extra = '') => `<label class="metier"><input type="checkbox" data-raison="${cle}"><span>${texte}${extra}</span></label>`;
+  ouvrir(`
+    <div class="f-entete"><div><h2>Pourquoi écarter cette annonce ?</h2><div class="sous">${esc(o.intitule)} · ${esc(o.entreprise || 'Entreprise non précisée')}</div></div><button class="fermer" data-act="fermer">×</button></div>
+    <p class="hint" style="margin-top:0">Coche ce qui ne te va pas : les annonces qui ont le même défaut ne seront plus affichées, ni récupérées par le robot. Tout se modifie dans Réglages → « Ce que je ne veux plus voir ».</p>
+    ${opt('metier', 'Ce métier ne m’intéresse pas', `<span class="sous" style="display:block;font-weight:400">Masquer les annonces dont l’intitulé contient :</span><input id="exMots" value="${esc(sansGenre(o.intitule).toLowerCase())}" style="margin-top:6px" oninput="this.closest('label').querySelector('[data-raison]').checked = true">`)}
+    ${o.entreprise ? opt('employeur', `Je ne veux pas travailler chez <b>${esc(o.entreprise)}</b>`) : ''}
+    ${o.typeContrat && o.typeContrat !== 'CDI' ? opt('contrat', `Pas de contrat <b>${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</b>`) : ''}
+    ${partiel ? opt('partiel', 'Pas de <b>temps partiel</b>') : ''}
+    ${dist != null && dist > 3 ? opt('distance', `Trop loin (${dist} km) : réduire mon cercle à <b>${Math.max(3, dist - 1)} km</b>`) : ''}
+    ${src.groupe === 'Jooble' && src.site !== 'Jooble' ? opt('site', `Ne plus montrer les annonces du site <b>${esc(src.site)}</b>`) : ''}
+    ${opt('autre', 'Autre raison (juste écarter cette annonce)')}
+    <div class="actions" style="margin-top:14px">
+      <button class="btn pri" data-act="confirmerEcarter" data-id="${esc(id)}">Écarter</button>
+      <button class="btn" data-act="fermer">Annuler</button>
+    </div>`);
+}
+function confirmerEcarter(id) {
+  const o = trouverOffre(id); if (!o) return fermer();
+  const coche = (k) => !!document.querySelector(`[data-raison="${k}"]:checked`);
+  const p = S.profil, avant = toutesOffres().filter((x) => x.score >= 0 && dansZone(x)).length;
+  const ajouterListe = (champ, val) => { const l = String(p[champ] || '').split(',').map((x) => x.trim()).filter(Boolean); if (val && !l.some((x) => norm(x) === norm(val))) l.push(val); p[champ] = l.join(', '); };
+  const regles = [];
+  if (coche('metier')) { const m = ($('#exMots')?.value || '').trim().toLowerCase(); if (m.length >= 3) { ajouterListe('exclure', m); regles.push(`intitulé « ${m} »`); } }
+  if (coche('employeur') && o.entreprise) { ajouterListe('exclEmployeurs', o.entreprise.trim()); regles.push(o.entreprise.trim()); }
+  if (coche('contrat') && o.typeContrat) { p.exclContrats = [...new Set([...(p.exclContrats || []), o.typeContrat])]; regles.push(CONTRATS[o.typeContrat] || o.typeContrat); }
+  if (coche('partiel')) { p.exclPartiel = true; regles.push('temps partiel'); }
+  if (coche('site')) { const st = sourcesOffre(o)[0].site; p.exclSites = [...new Set([...(p.exclSites || []), st])]; regles.push('site ' + st); }
+  if (coche('distance') && o.lat) { S.zone.rayon = Math.max(3, Math.round(distanceKm(S.zone, o)) - 1); regles.push(`cercle ${S.zone.rayon} km`); }
+  trier(id, 'ecartee');
+  if (regles.length) enregistrer({ reglages: true });
+  fermer(); rendre();
+  const masquees = Math.max(0, avant - 1 - toutesOffres().filter((x) => x.score >= 0 && dansZone(x)).length);
+  toast(regles.length ? `Écartée. Règle ajoutée : ${regles.join(', ')}.${masquees ? ` ${masquees} autre${masquees > 1 ? 's' : ''} annonce${masquees > 1 ? 's' : ''} masquée${masquees > 1 ? 's' : ''}.` : ''}` : 'Annonce écartée.', 7000);
+  if (regles.length) planifierExclusionsDepot();
+}
+// Les règles sont aussi transmises au robot (config.json) pour qu'il ne récupère plus ces annonces
+function planifierExclusionsDepot() { if (!D.ghJeton) return; clearTimeout(window._exT); window._exT = setTimeout(envoyerExclusionsDepot, 3000); }
+async function envoyerExclusionsDepot() {
+  const p = S.profil, r = depotGitHub();
+  const ex = { mots: motsListe(p.exclure), employeurs: motsListe(p.exclEmployeurs), contrats: p.exclContrats || [], tempsPartiel: !!p.exclPartiel, sites: p.exclSites || [] };
+  try {
+    const f = await gh(`/repos/${r}/contents/config.json`);
+    const cfg = JSON.parse(new TextDecoder().decode(deb64(f.content.replace(/\s/g, ''))));
+    if (JSON.stringify(cfg.exclusions || {}) === JSON.stringify(ex)) return;
+    cfg.exclusions = ex;
+    await gh(`/repos/${r}/contents/config.json`, { method: 'PUT', body: JSON.stringify({ message: 'Exclusions mises à jour depuis l’appli', content: b64(new TextEncoder().encode(JSON.stringify(cfg, null, 2) + '\n')), sha: f.sha }) });
+  } catch (e) { console.warn('Exclusions non transmises au robot :', e.message); }
+}
+function oterRegle(type, v) {
+  const p = S.profil;
+  const oter = (champ) => { p[champ] = String(p[champ] || '').split(',').map((x) => x.trim()).filter((x) => x && x !== v).join(', '); };
+  if (type === 'mot') oter('exclure');
+  if (type === 'employeur') oter('exclEmployeurs');
+  if (type === 'contrat') p.exclContrats = (p.exclContrats || []).filter((x) => x !== v);
+  if (type === 'partiel') p.exclPartiel = false;
+  if (type === 'site') p.exclSites = (p.exclSites || []).filter((x) => x !== v);
+  enregistrer({ reglages: true }); planifierExclusionsDepot(); rendre();
+}
+function carteExclusionsHTML() {
+  const p = S.profil;
+  const puce = (type, v, texte) => `<span class="tag">${esc(texte)} <button class="lien-x" data-act="oterRegle" data-type="${type}" data-v="${esc(v)}" title="Retirer">✕</button></span>`;
+  const l = [
+    ...String(p.exclure || '').split(',').map((x) => x.trim()).filter(Boolean).map((m) => puce('mot', m, `Intitulé : ${m}`)),
+    ...String(p.exclEmployeurs || '').split(',').map((x) => x.trim()).filter(Boolean).map((m) => puce('employeur', m, `Employeur : ${m}`)),
+    ...(p.exclContrats || []).map((c) => puce('contrat', c, `Contrat : ${CONTRATS[c] || c}`)),
+    ...(p.exclPartiel ? [puce('partiel', '1', 'Temps partiel')] : []),
+    ...(p.exclSites || []).map((st) => puce('site', st, `Site : ${st}`)),
+  ];
+  return `<div class="carte" id="carteExclusions"><h2>Ce que je ne veux plus voir</h2>
+      <p class="note" style="margin-top:0">Règles ajoutées en écartant des annonces. Ces annonces ne sont plus affichées ni récupérées par le robot. Appuie sur ✕ pour retirer une règle.</p>
+      <div class="tags">${l.join('') || '<span class="note">Aucune règle pour l’instant.</span>'}</div>
+    </div>`;
 }
 
 /* ----- Ajout manuel ----- */
@@ -827,8 +953,12 @@ function carteCandHTML(c) {
   return `<div class="cand ${rel ? 'relance' : ''} ${c.statut === 'entretien' ? 'entretien' : ''}" data-act="ouvrirCand" data-id="${esc(c.id)}">
     <h3 style="font-size:15px">${esc(o.intitule)}</h3>
     <div class="o-meta">${esc(o.entreprise || '')}${o.lieu ? ' · ' + esc(lieuCourt(o.lieu)) : ''}</div>
-    <div class="tags">${rel ? '<span class="tag warn">À relancer</span>' : ''}<span class="tag">${esc(info)}</span>${c.statut === 'positive' ? '<span class="tag ok">🎉</span>' : ''}</div>
+    <div class="tags">${rel ? '<span class="tag warn">À relancer</span>' : ''}${c.statut === 'a_envoyer' && annonceRetiree(c) ? '<span class="tag warn">⚠️ Annonce plus en ligne ?</span>' : ''}<span class="tag">${esc(info)}</span>${c.statut === 'positive' ? '<span class="tag ok">🎉</span>' : ''}</div>
   </div>`;
+}
+function annonceRetiree(c) {
+  if (!OFFRES.length || !c.offreId || String(c.offreId).startsWith('M') || String(c.offreId).startsWith('LBB') || c.offre?.manuel || c.offre?.spontanee) return false;
+  return !OFFRES.some((o) => o.id === c.offreId);
 }
 function trouverCand(id) { return S.candidatures.find((c) => c.id === id); }
 function ouvrirCandidature(id) {
@@ -1336,6 +1466,8 @@ function vueReglages() {
 
     ${carteSourcesHTML()}
 
+    ${carteExclusionsHTML()}
+
     <div class="carte"><h2>Rythme</h2>
       <div class="grille2">
         <div><label>Objectif de candidatures par semaine</label><input type="number" min="1" max="50" id="objectif" value="${S.objectif}"></div>
@@ -1560,7 +1692,12 @@ document.addEventListener('click', (e) => {
     case 'ouvrir': e.preventDefault(); ouvrirOffre(id); break;
     case 'voirOffre': ouvrirOffre(id); break;
     case 'garder': trier(id, 'gardee'); if (el.dataset.reouvrir) ouvrirOffre(id); else rendre(); break;
-    case 'ecarter': trier(id, 'ecartee'); if (el.dataset.fermer) fermer(); else rendre(); break;
+    case 'ecarter':
+      if (etatOffre(id) === 'ecartee') { trier(id, 'ecartee'); if (el.dataset.fermer) fermer(); else rendre(); }
+      else ouvrirEcarter(id);
+      break;
+    case 'confirmerEcarter': confirmerEcarter(id); break;
+    case 'oterRegle': oterRegle(el.dataset.type, v); break;
     case 'liste': filtres.liste = v; vueOffres(); break;
     case 'mode': filtres.mode = filtres.mode === 'liste' ? 'carte' : 'liste'; rendre(); break;
     case 'ajouter': ouvrirAjout(); break;

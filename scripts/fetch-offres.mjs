@@ -659,13 +659,131 @@ if (!offres.length) {
   process.exit(0);
 }
 
-// Dédoublonnage (même id, ou même poste chez le même employeur au même endroit)
-const vus = new Set();
-const uniques = offres.filter((o) => {
-  const k1 = o.id, k2 = `${norm(o.intitule)}|${norm(o.entreprise)}|${norm(o.lieu)}`;
-  if (vus.has(k1) || (o.entreprise && vus.has(k2))) return false;
-  vus.add(k1); vus.add(k2); return true;
-});
+/* ---------- Texte complet des annonces dont on n'a qu'un extrait (Jooble, alertes e-mail) ---------- */
+// On lit la page publique de l'annonce et on y cherche la fiche « JobPosting » (schema.org) que la plupart
+// des sites d'emploi publient pour Google. Les textes déjà récupérés les jours précédents sont réutilisés.
+let ancien = {};
+try {
+  const prec = JSON.parse(await readFile(new URL('../data/offres.json', import.meta.url), 'utf8'));
+  for (const o of prec.offres || []) {
+    if (o.texteComplet) ancien[o.id] = o;
+    for (const id of o.autresIds || []) if (o.texteComplet) ancien[id] = o;
+  }
+} catch {}
+function trouverJobPosting(html) {
+  for (const m of String(html).matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    let j; try { j = JSON.parse(m[1].trim()); } catch { continue; }
+    const pile = [j];
+    while (pile.length) {
+      const x = pile.shift();
+      if (!x || typeof x !== 'object') continue;
+      if (Array.isArray(x)) { pile.push(...x); continue; }
+      const t = [].concat(x['@type'] || []);
+      if (t.includes('JobPosting') && x.description) return x;
+      if (x['@graph']) pile.push(x['@graph']);
+    }
+  }
+  return null;
+}
+async function lireAnnonce(url) {
+  const ctrl = new AbortController(); const minuteur = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; recherche-emploi/1.0)', 'Accept-Language': 'fr-FR,fr' } });
+    if (!r.ok || !/html/i.test(r.headers.get('content-type') || '')) return null;
+    const jp = trouverJobPosting(await r.text());
+    if (!jp) return null;
+    const texte = htmlVersTexte(jp.description).replace(/\n{3,}/g, '\n\n').trim();
+    if (texte.length < 300) return null;
+    const lieu = [].concat(jp.jobLocation || [])[0]?.address;
+    return { texte, entreprise: jp.hiringOrganization?.name || '', ville: lieu?.addressLocality || '', cp: lieu?.postalCode || '' };
+  } catch { return null; } finally { clearTimeout(minuteur); }
+}
+{
+  const aCompleter = offres.filter((o) => /^Jooble|alerte e-mail/.test(o.source || ''));
+  let repris = 0, lus = 0, echecs = 0;
+  const file = [];
+  for (const o of aCompleter) {
+    const a = ancien[o.id];
+    if (a) { o.description = a.description; o.texteComplet = true; if (!o.entreprise && a.entreprise) o.entreprise = a.entreprise; repris++; }
+    else file.push(o);
+  }
+  const max = 150;
+  const travail = file.slice(0, max);
+  const ouvrier = async () => {
+    while (travail.length) {
+      const o = travail.shift();
+      const r = await lireAnnonce(o.url);
+      if (!r) { echecs++; continue; }
+      lus++;
+      const alerte = /alerte e-mail/.test(o.source);
+      o.description = r.texte + (alerte ? `\n\n(${o.source.replace(' (alerte e-mail)', '')} : annonce reçue par alerte e-mail.)` : '');
+      o.texteComplet = true;
+      if (!o.entreprise && r.entreprise) o.entreprise = r.entreprise;
+      if (!o.lat && r.ville) { const v = await geocoderVille(r.ville, r.cp); if (v) Object.assign(o, { lieu: v.nom, lat: v.lat, lng: v.lng, zoneLarge: false }); }
+      await sleep(300);
+    }
+  };
+  await Promise.all([ouvrier(), ouvrier(), ouvrier(), ouvrier()]);
+  const msg = `${aCompleter.length} annonces à compléter : ${repris} déjà connues, ${lus} lues sur le site, ${echecs} sans texte lisible${file.length > max ? `, ${file.length - max} reportées à demain` : ''}`;
+  console.log('Texte complet : ' + msg);
+  etat['Texte complet'] = { detail: [msg] };
+}
+
+/* ---------- Exclusions posées dans l'appli (fenêtre « Pourquoi écarter ? ») ---------- */
+{
+  const ex = config.exclusions || {};
+  const mots = (ex.mots || []).map(norm).filter(Boolean), emp = (ex.employeurs || []).map(norm).filter(Boolean);
+  const siteDe = (src) => (/^Jooble \((.+)\)/.exec(src) || [])[1] || String(src).replace(/ \(alerte e-mail\)$/, '');
+  const avant = offres.length;
+  for (let i = offres.length - 1; i >= 0; i--) {
+    const o = offres[i], t = ` ${norm(o.intitule)} `, e = norm(o.entreprise);
+    if (mots.some((m) => t.includes(` ${m} `) || t.includes(m))
+      || (e && emp.some((m) => e.includes(m)))
+      || (ex.contrats || []).includes(o.typeContrat)
+      || (ex.tempsPartiel && /partiel/i.test(o.dureeTravail || ''))
+      || (ex.sites || []).includes(siteDe(o.source))) offres.splice(i, 1);
+  }
+  if (avant !== offres.length) console.log(`Exclusions : ${avant - offres.length} annonces écartées selon les règles de l'appli`);
+  etat['Exclusions'] = { detail: [`${avant - offres.length} annonces non récupérées (règles posées dans l'appli)`] };
+}
+
+/* ---------- Doublons entre sources : une seule annonce, avec toutes ses sources ---------- */
+const PRIORITE = (o) => (/^EURES/.test(o.source) ? 0 : /Service Public/.test(o.source) ? 1 : /alerte e-mail/.test(o.source) ? 2 : /^Jooble/.test(o.source) ? 3 : 4);
+const MOTS_GENRE = new Set(['h', 'f', 'x', 'hf', 'fh', 'hfx', 'fhx', 'e', 'cdi', 'cdd', 'interim', 'alternance', 'stage']);
+const cleTitre = (t) => norm(t).split(' ').filter((m) => m && !MOTS_GENRE.has(m)).map((m) => racine(m)).join(' ');
+const cleLieu = (o) => norm(String(o.lieu || '').replace(/\(.*?\)/g, '').replace(/\b\d{5}\b/, '')).replace(/ cedex.*$/, '');
+const memeEmployeur = (a, b) => {
+  const x = norm(a.entreprise), y = norm(b.entreprise);
+  if (!x || !y) return true;
+  const sans = (s) => s.replace(/\b(mairie|ville|commune|de|du|la|le|les|sas|sa|sarl|groupe)\b/g, '').replace(/\s+/g, ' ').trim();
+  const u = sans(x), v = sans(y);
+  return u === v || u.includes(v) || v.includes(u) || u.slice(0, 10) === v.slice(0, 10);
+};
+const vusId = new Set();
+const parCle = new Map();
+const uniques = [];
+let fusionnees = 0;
+for (const o of [...offres].sort((a, b) => PRIORITE(a) - PRIORITE(b) || String(a.id).localeCompare(String(b.id)))) {
+  if (vusId.has(o.id)) continue;
+  vusId.add(o.id);
+  const cle = `${cleTitre(o.intitule)}|${cleLieu(o)}`;
+  const groupe = parCle.get(cle) || [];
+  // Deux annonces d'une même source sont deux postes distincts : on ne fusionne qu'entre sources différentes.
+  const groupeSrc = (x) => PRIORITE(x);
+  const principale = groupe.find((p) => memeEmployeur(p, o) && groupeSrc(p) !== groupeSrc(o) && !(p.autresSources || []).some((x) => groupeSrc(x) === groupeSrc(o)));
+  if (principale) {
+    fusionnees++;
+    principale.autresIds = [...(principale.autresIds || []), o.id];
+    principale.autresSources = [...(principale.autresSources || []), { source: o.source, url: o.url }];
+    if (!principale.entreprise && o.entreprise) principale.entreprise = o.entreprise;
+    if (!principale.lat && o.lat) Object.assign(principale, { lieu: o.lieu, lat: o.lat, lng: o.lng, zoneLarge: false });
+    if ((o.description || '').length > (principale.description || '').length + 200 && !principale.texteComplet) principale.description = o.description;
+    continue;
+  }
+  groupe.push(o); parCle.set(cle, groupe); uniques.push(o);
+}
+console.log(`Doublons : ${fusionnees} annonces fusionnées avec la même offre d'une autre source`);
+etat['Doublons'] = { detail: [`${fusionnees} annonces fusionnées`] };
 uniques.sort((a, b) => (b.dateCreation || '').localeCompare(a.dateCreation || ''));
 
 await mkdir(new URL('../data/', import.meta.url), { recursive: true });
