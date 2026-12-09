@@ -523,7 +523,7 @@ function vueOffres() {
     </div>
     ${ERREUR_OFFRES ? `<div class="bandeau warn">${esc(ERREUR_OFFRES)}</div>` : ''}
     ${META?.exemple ? `<div class="bandeau info">Ce sont des <b>offres d'exemple</b> pour essayer l'appli. Les vraies offres arriveront dès la première récupération automatique.</div>` : META?.demo ? `<div class="bandeau info">Métiers pas encore choisis : ce sont les offres des deux derniers jours autour de Bordeaux. <a href="#reglages">Importe et fais étudier ton CV</a> pour recevoir des offres ciblées.</div>` : ''}
-    ${!S.profil.motsCles ? `<div class="bandeau info">📄 <a href="#reglages">Importe ton CV dans Réglages</a> : Claude l'étudie, te propose des métiers et les offres sont ensuite classées selon ton profil.</div>` : ''}
+    ${!S.profil.motsCles && !S.profil.cv && !D.sansBandeauCV ? `<div class="bandeau info">📄 <a href="#reglages">Importe ton CV dans Réglages</a> : Claude l'étudie, te propose des métiers et les offres sont ensuite classées selon ton profil. <button class="btn mini" data-act="masquerBandeauCV" title="Ne plus afficher" style="float:right">✕</button></div>` : ''}
     <div class="chips">
       ${[...(cpt.nouvelles ? [['nouvelles', '🆕 Nouvelles']] : []), ['atrier', 'À trier'], ['gardee', '★ Gardées'], ['ecartee', 'Écartées'], ['toutes', 'Toutes'], ...(ENTREPRISES.length ? [['entreprises', '🏢 Entreprises qui recrutent']] : [])].map(([k, t]) => `<button class="chip ${filtres.liste === k ? 'on' : ''}" data-act="liste" data-v="${k}">${t}<span class="n">${cpt[k]}</span></button>`).join('')}
     </div>
@@ -1587,6 +1587,7 @@ document.addEventListener('click', (e) => {
     case 'lireAnalyse': try { appliquerAnalyse(lireJSONAnalyse($('#reponseAnalyse').value)); } catch (err) { toast('Réponse illisible : copie toute la réponse de Claude (' + err.message + ').', 5000); } break;
     case 'utiliserMetiers': utiliserMetiers(el); break;
     case 'lancerRecherche': lancerRecherche(); break;
+    case 'masquerBandeauCV': D.sansBandeauCV = true; enregistrerAppareil(); vueOffres(); break;
     case 'importer': $('#fichierImport').click(); break;
   }
 });
