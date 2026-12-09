@@ -1,10 +1,37 @@
 {
- "genere": "2026-12-09T15:02:59.941Z",
+ "genere": "2026-12-09T15:07:22.282Z",
  "demo": false,
  "sources": [
   "EURES",
   "Choisir le Service Public"
  ],
+ "etat": {
+  "EURES": {
+   "offres": 72
+  },
+  "Choisir le Service Public": {
+   "offres": 4
+  },
+  "Jooble": {
+   "offres": 0,
+   "detail": [
+    "recouvrement p1 : 0/0",
+    "protection sociale p1 : 0/0",
+    "pilotage performance p1 : 0/0",
+    "administration ventes p1 : 0/0",
+    "assistant direction p1 : 0/0"
+   ]
+  },
+  "Alertes e-mail": {
+   "offres": 0
+  },
+  "France Travail": {
+   "erreur": "jeton refusé (400) : l'application n'est sans doute pas habilitée à l'API Offres d'emploi"
+  },
+  "Adzuna": {
+   "offres": 0
+  }
+ },
  "nombre": 74,
  "offres": [
   {
