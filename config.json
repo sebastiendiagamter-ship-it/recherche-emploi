@@ -29,5 +29,14 @@
       "FRI12"
     ],
     "pages": 3
+  },
+  "exclusions": {
+    "mots": [],
+    "employeurs": [
+      "le paradis de bazas"
+    ],
+    "contrats": [],
+    "tempsPartiel": false,
+    "sites": []
   }
 }
