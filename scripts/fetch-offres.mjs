@@ -932,6 +932,6 @@ uniques.sort((a, b) => (b.dateCreation || '').localeCompare(a.dateCreation || ''
 await mkdir(new URL('../data/', import.meta.url), { recursive: true });
 await writeFile(
   new URL('../data/offres.json', import.meta.url),
-  JSON.stringify({ genere: new Date().toISOString(), demo, sources, etat, nombre: uniques.length, offres: uniques }, null, 1),
+  JSON.stringify({ genere: new Date().toISOString(), demo, sources, etat, motsCles, nombre: uniques.length, offres: uniques }, null, 1),
 );
 console.log(`${uniques.length} offres écrites (${sources.join(' + ')})${demo ? ' — mode démonstration : métier non renseigné' : ''}`);

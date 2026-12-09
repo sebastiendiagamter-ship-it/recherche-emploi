@@ -453,7 +453,8 @@ function estExclue(o) {
 }
 function scorer(o) {
   const t = norm(o.intitule + ' ' + (o.metier || '')), d = norm(o.description);
-  const mc = motsListe(S.profil.motsCles), ex = motsListe(S.profil.exclure);
+  // Métiers du profil + métiers suivis par le robot (config.json), pour que leurs annonces soient bien classées
+  const mc = [...new Set([...motsListe(S.profil.motsCles), ...motsListe((META?.motsCles || []).join(','))])], ex = motsListe(S.profil.exclure);
   if (ex.some((m) => t.includes(m))) return -1;
   if (estExclue(o)) return -1;
   let s = 40;
