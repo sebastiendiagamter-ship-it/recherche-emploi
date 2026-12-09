@@ -412,7 +412,9 @@ async function lienFinal(lien) {
   }
   try {
     const x = new URL(u);
-    for (const k of [...x.searchParams.keys()]) if (/^(utm_|mc_|trk|tracking|token|email|e$|uid|u$|sid)/i.test(k)) x.searchParams.delete(k);
+    for (const k of [...x.searchParams.keys()]) if (/^(utm_|mc_|pk_|trk|tracking|token|email|e$|uid|u$|sid)/i.test(k)) x.searchParams.delete(k);
+    // Emploi territorial : /offre/<numéro-intitulé>/1/<jeton du destinataire> → adresse publique de l'offre
+    if (/emploi-territorial\.fr$/.test(x.hostname)) { const m = x.pathname.match(/^\/offre\/[^/]+/); if (m) { x.pathname = m[0]; x.search = ''; } }
     return x.href;
   } catch { return u; }
 }
@@ -640,6 +642,11 @@ try { await laBonneBoite(); } catch (e) { console.warn('La Bonne Boîte ignorée
 /* ================= ASSEMBLAGE ================= */
 const offres = [];
 const sources = [];
+// Fichier de la veille : sert à garder les annonces d'une source en panne et à réutiliser les textes complets
+let precedent = [];
+try { precedent = JSON.parse(await readFile(new URL('../data/offres.json', import.meta.url), 'utf8')).offres || []; } catch {}
+const deLaSource = (nom, o) => [o.source, ...(o.autresSources || []).map((x) => x.source)].some((s) =>
+  nom === 'Alertes e-mail' ? /alerte e-mail/.test(s || '') : String(s || '').startsWith(nom));
 // Rapport par source, écrit dans data/offres.json (le journal de GitHub n'est pas toujours lisible).
 const etat = {};
 const masquer = (t) => [process.env.JOOBLE_CLE, process.env.ALERTES_MOT_DE_PASSE, process.env.FT_CLIENT_SECRET]
@@ -651,7 +658,12 @@ for (const [nom, fn] of [['EURES', eures], ['Choisir le Service Public', service
     etat[nom] = { offres: l.length, ...(diag[nom] ? { detail: diag[nom] } : {}) };
   } catch (e) {
     console.warn(`${nom} ignoré : ${masquer(e.message)}`);
-    etat[nom] = { erreur: masquer(e.message).slice(0, 300), ...(diag[nom] ? { detail: diag[nom] } : {}) };
+    // Source en panne : on garde ses annonces de la veille plutôt que de les faire disparaître
+    const limite = Date.now() - joursMax * 864e5;
+    const gardees = precedent.filter((o) => deLaSource(nom, o) && new Date(o.dateCreation || 0).getTime() >= limite)
+      .map(({ autresIds, autresSources, ...o }) => (autresSources || []).find((x) => deLaSource(nom, x)) && !deLaSource(nom, { source: o.source }) ? null : o).filter(Boolean);
+    if (gardees.length) { offres.push(...gardees); sources.push(nom); }
+    etat[nom] = { erreur: masquer(e.message).slice(0, 300), repris: gardees.length, ...(diag[nom] ? { detail: diag[nom] } : {}) };
   }
 }
 if (!offres.length) {
@@ -662,14 +674,8 @@ if (!offres.length) {
 /* ---------- Texte complet des annonces dont on n'a qu'un extrait (Jooble, alertes e-mail) ---------- */
 // On lit la page publique de l'annonce et on y cherche la fiche « JobPosting » (schema.org) que la plupart
 // des sites d'emploi publient pour Google. Les textes déjà récupérés les jours précédents sont réutilisés.
-let ancien = {};
-try {
-  const prec = JSON.parse(await readFile(new URL('../data/offres.json', import.meta.url), 'utf8'));
-  for (const o of prec.offres || []) {
-    if (o.texteComplet) ancien[o.id] = o;
-    for (const id of o.autresIds || []) if (o.texteComplet) ancien[id] = o;
-  }
-} catch {}
+const ancien = {};
+for (const o of precedent) if (o.texteComplet) ancien[o.id] = o;
 function trouverJobPosting(html) {
   for (const m of String(html).matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     let j; try { j = JSON.parse(m[1].trim()); } catch { continue; }
@@ -687,14 +693,34 @@ function trouverJobPosting(html) {
 }
 const raisonsLecture = {};
 const noterRaison = (url, r) => { let h = ''; try { h = new URL(url).hostname.replace(/^www\./, ''); } catch {} const k = `${h} : ${r}`; raisonsLecture[k] = (raisonsLecture[k] || 0) + 1; };
+// Lecture de secours : le bloc de la page qui ressemble à la description de l'offre
+function texteDeSecours(html) {
+  let h = String(html).replace(/<(script|style|noscript|svg|nav|header|footer|aside|form)\b[\s\S]*?<\/\1>/gi, ' ');
+  const blocs = [];
+  for (const m of h.matchAll(/<(div|section|article|main)\b[^>]*(?:class|id)=["'][^"']*(descri|detail|offre|annonce|job|mission|poste|content)[^"']*["'][^>]*>/gi)) {
+    // On prend le texte qui suit l'ouverture du bloc, borné à 20 000 caractères de HTML
+    const morceau = h.slice(m.index, m.index + 20000);
+    const t = htmlVersTexte(morceau).replace(/\n{3,}/g, '\n\n').trim();
+    const paragraphes = (morceau.match(/<(p|li)\b/gi) || []).length;
+    if (t.length > 400 && paragraphes >= 3) blocs.push({ t, score: paragraphes * 50 + Math.min(t.length, 6000) });
+  }
+  if (!blocs.length) return null;
+  blocs.sort((a, b) => b.score - a.score);
+  const propre = blocs[0].t.split('\n').map((l) => l.replace(/[ \t]{2,}/g, ' ').trim())
+    .filter((l) => l && l !== '-' && !/^-?\s*(retour recherche|exporter en pdf|imprimer|partager sur|ajouter au panier|signaler|aide contextuelle|fermer|×)/i.test(l))
+    .join('\n');
+  if (/page non trouv|n'existe pas|erreur 404|offre (n'est plus|a été) (disponible|pourvue|dépubliée)/i.test(propre.slice(0, 600))) return null;
+  return { description: propre.slice(0, 8000).replace(/\n/g, '<br>') };
+}
 async function lireAnnonce(url) {
   const ctrl = new AbortController(); const minuteur = setTimeout(() => ctrl.abort(), 12000);
   try {
     const r = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; recherche-emploi/1.0)', 'Accept-Language': 'fr-FR,fr' } });
     if (!r.ok) { noterRaison(r.url || url, 'erreur ' + r.status); return null; }
     if (!/html/i.test(r.headers.get('content-type') || '')) { noterRaison(r.url || url, 'pas une page'); return null; }
+    if (/(^|\.)jooble\./i.test(new URL(r.url || url).hostname)) { noterRaison(r.url || url, 'page Jooble (extrait seulement)'); return null; }
     const html = await r.text();
-    const jp = trouverJobPosting(html);
+    const jp = trouverJobPosting(html) || texteDeSecours(html);
     if (!jp) { noterRaison(r.url || url, /window\.location|http-equiv=["']?refresh/i.test(html) ? 'redirection en JavaScript' : 'pas de fiche JobPosting'); return null; }
     const texte = htmlVersTexte(jp.description).replace(/\n{3,}/g, '\n\n').trim();
     if (texte.length < 300) { noterRaison(r.url || url, 'texte trop court'); return null; }
