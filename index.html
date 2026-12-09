@@ -1321,7 +1321,7 @@ function vueReglages() {
   $('#objectif').addEventListener('change', (e) => { S.objectif = Math.max(1, +e.target.value || 5); enregistrer({ reglages: true }); });
   $('#relanceJours').addEventListener('change', (e) => { S.relanceJours = Math.max(2, +e.target.value || 7); enregistrer({ reglages: true }); });
   $('#sansLieu').addEventListener('change', (e) => { S.zone.sansLieu = e.target.checked; enregistrer({ reglages: true }); majNbZone(); });
-  for (const k of ['ghJeton', 'phrase', 'claudeCle', 'claudeModele']) $('#' + k).addEventListener('change', (e) => { D[k] = e.target.value.trim(); if (k === 'ghJeton' || k === 'phrase') D.gistId = ''; enregistrerAppareil(); });
+  for (const k of ['ghJeton', 'phrase', 'claudeCle', 'claudeModele']) $('#' + k).addEventListener('change', (e) => { D[k] = e.target.value.trim(); if (k === 'ghJeton' || k === 'phrase') D.gistId = ''; enregistrerAppareil(); if (k === 'ghJeton' && $('#carteSources')) $('#carteSources').outerHTML = carteSourcesHTML(); });
   $('#fichierImport').addEventListener('change', importer);
   $('#fichierCV').addEventListener('change', importerCV);
   document.querySelectorAll('[data-metier]').forEach((el) => el.addEventListener('change', () => { S.profil.analyse.metiers[+el.dataset.metier].choisi = el.checked; enregistrer({ reglages: true }); }));
@@ -1454,7 +1454,12 @@ function fusionner(a, b) {
 let syncEnCours = false, syncT, syncEtat = { t: '', msg: '' };
 function planifierSync() { if (D.ghJeton && D.phrase) { clearTimeout(syncT); syncT = setTimeout(synchroniser, 4000); } }
 async function synchroniser(manuel = false) {
-  if (!D.ghJeton || !D.phrase) { if (manuel) toast('Renseigne le jeton GitHub et la phrase secrète.'); return; }
+  if (!D.ghJeton || !D.phrase) {
+    if (manuel) toast(D.ghJeton
+      ? 'Jeton GitHub enregistré : le bouton « Lancer une recherche maintenant » marche. Pour synchroniser iPhone et PC, ajoute aussi une phrase secrète (la même sur les deux appareils).'
+      : 'Renseigne le jeton GitHub (et une phrase secrète pour synchroniser iPhone et PC).', 7000);
+    return;
+  }
   if (syncEnCours) return;
   syncEnCours = true; syncEtat = { t: 'cours', msg: 'Synchronisation…' }; afficherEtatSync();
   try {
