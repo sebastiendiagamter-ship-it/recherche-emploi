@@ -36,7 +36,9 @@
     "pages": 3
   },
   "exclusions": {
-    "mots": [],
+    "mots": [
+      "financier"
+    ],
     "employeurs": [
       "le paradis de bazas"
     ],
