@@ -307,9 +307,11 @@ async function servicePublic() {
 }
 
 /* ================= JOOBLE (agrégateur, clé gratuite : secret JOOBLE_CLE) ================= */
+const diag = {};
 async function jooble() {
   const cle = process.env.JOOBLE_CLE;
-  if (!cle) { console.log('Jooble : clé absente (secret JOOBLE_CLE), source ignorée.'); return []; }
+  if (!cle) { console.log('Jooble : clé absente (secret JOOBLE_CLE), source ignorée.'); diag.Jooble = 'clé absente'; return []; }
+  diag.Jooble = [];
   if (!motsCles.length) return [];
   const jb = { lieu: 'Léognan', rayonKm: '26', pages: 2, ...(config.jooble || {}) };
   const depuis = new Date(Date.now() - joursMax * 864e5).toISOString().slice(0, 10);
@@ -324,6 +326,7 @@ async function jooble() {
       const j = await r.json();
       const lot = j.jobs || [];
       console.log(`Jooble « ${expr} » page ${page} : ${lot.length} / ${j.totalCount ?? '?'}`);
+      diag.Jooble.push(`${expr} p${page} : ${lot.length}/${j.totalCount ?? '?'}`);
       for (const o of lot) {
         const villeNom = String(o.location || '').split(',')[0].replace(/\(\d+\)/, '').trim();
         const ville = villeNom ? await geocoderVille(villeNom) : null;
@@ -559,12 +562,18 @@ try { await laBonneBoite(); } catch (e) { console.warn('La Bonne Boîte ignorée
 /* ================= ASSEMBLAGE ================= */
 const offres = [];
 const sources = [];
+// Rapport par source, écrit dans data/offres.json (le journal de GitHub n'est pas toujours lisible).
+const etat = {};
+const masquer = (t) => [process.env.JOOBLE_CLE, process.env.ALERTES_MOT_DE_PASSE, process.env.FT_CLIENT_SECRET]
+  .filter(Boolean).reduce((acc, x) => acc.split(x).join('***'), String(t));
 for (const [nom, fn] of [['EURES', eures], ['Choisir le Service Public', servicePublic], ['Jooble', jooble], ['Alertes e-mail', alertesEmail], ['France Travail', franceTravail], ['Adzuna', adzuna]]) {
   try {
     const l = await fn();
     if (l.length) { offres.push(...l); sources.push(nom); }
+    etat[nom] = { offres: l.length, ...(diag[nom] ? { detail: diag[nom] } : {}) };
   } catch (e) {
-    console.warn(`${nom} ignoré : ${e.message}`);
+    console.warn(`${nom} ignoré : ${masquer(e.message)}`);
+    etat[nom] = { erreur: masquer(e.message).slice(0, 300), ...(diag[nom] ? { detail: diag[nom] } : {}) };
   }
 }
 if (!offres.length) {
@@ -584,6 +593,6 @@ uniques.sort((a, b) => (b.dateCreation || '').localeCompare(a.dateCreation || ''
 await mkdir(new URL('../data/', import.meta.url), { recursive: true });
 await writeFile(
   new URL('../data/offres.json', import.meta.url),
-  JSON.stringify({ genere: new Date().toISOString(), demo, sources, nombre: uniques.length, offres: uniques }, null, 1),
+  JSON.stringify({ genere: new Date().toISOString(), demo, sources, etat, nombre: uniques.length, offres: uniques }, null, 1),
 );
 console.log(`${uniques.length} offres écrites (${sources.join(' + ')})${demo ? ' — mode démonstration : métier non renseigné' : ''}`);
