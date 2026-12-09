@@ -139,7 +139,9 @@ async function eures() {
         if (!nuts.some((c) => eu.departementsNuts.includes(c))) continue;
         if (employeur) {
           // Employeur suivi : l'offre doit bien venir de lui (nom de l'employeur ou mention dans l'annonce)
-          if (!estEmployeur(employeur, `${x.employer?.name || ''}`) && !contientSuite(`${x.title} ${x.description}`, motsEmployeur(employeur))) continue;
+          // (si l'employeur est indiqué, c'est lui qui compte : une simple mention dans le texte ne suffit pas)
+          const nomEmp = sansHtml(x.employer?.name || '');
+          if (nomEmp && !/non renseign/i.test(nomEmp) ? !estEmployeur(employeur, nomEmp) : !contientSuite(`${x.title} ${x.description}`, motsEmployeur(employeur))) continue;
           const g = gardees.get(x.id); if (g) { g.employeur = employeur; continue; }
           gardees.set(x.id, { brut: x, expr, employeur });
           continue;
@@ -475,7 +477,7 @@ async function jooble() {
       const j = await appel(reglage.hote, { keywords: nom, location: reglage.lieu, radius: String(jb.rayonKm), page: '1', ResultOnPage: '50' });
       let n = 0;
       for (const o of j.jobs || []) {
-        if (!estEmployeur(nom, `${o.company || ''}`) && !contientSuite(`${o.title} ${sansHtml(o.snippet)}`, motsEmployeur(nom))) continue;
+        if (o.company ? !estEmployeur(nom, o.company) : !contientSuite(`${o.title} ${sansHtml(o.snippet)}`, motsEmployeur(nom))) continue;
         n++;
         const villeNom = String(o.location || '').split(',')[0].replace(/\(\d+\)/, '').trim();
         const ville = villeNom ? await geocoderVille(villeNom) : null;
