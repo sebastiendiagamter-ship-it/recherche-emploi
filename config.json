@@ -1,8 +1,15 @@
 {
-  "_aide": "Réglages de la récupération quotidienne des offres France Travail. Renseigner motsCles (ex. [\"assistante administrative\", \"secrétaire médicale\"]) et/ou codesROME (ex. [\"M1602\"]) dès que le métier de Claire est connu. Tant que les deux listes sont vides, le script récupère les offres publiées la veille en Gironde (mode démonstration).",
+  "_aide": "Réglages de la récupération quotidienne des offres. motsCles : expressions recherchées (remplies automatiquement par l'appli après l'étude du CV). adzuna.ou / adzuna.rayonKm : zone couverte par Adzuna (l'appli filtre ensuite avec son propre cercle). departements, codesROME, typesContrat : utilisés seulement par France Travail, si l'accès à son API est accordé. Tant que motsCles est vide : offres des deux derniers jours autour de Bordeaux (mode démonstration).",
   "motsCles": [],
   "codesROME": [],
-  "departements": ["33"],
+  "departements": [
+    "33"
+  ],
   "publieeDepuis": 31,
-  "typesContrat": []
+  "typesContrat": [],
+  "adzuna": {
+    "ou": "Bordeaux",
+    "rayonKm": 60,
+    "pagesParRecherche": 4
+  }
 }

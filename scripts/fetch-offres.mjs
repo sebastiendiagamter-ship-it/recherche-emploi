@@ -1,156 +1,174 @@
-// Récupère les offres d'emploi France Travail selon config.json
-// et écrit data/offres.json (lu par l'appli).
+// Récupère les offres d'emploi selon config.json et écrit data/offres.json (lu par l'appli).
 // Lancé chaque matin par GitHub Actions. Node 20+ (fetch natif), aucune dépendance.
 //
-// Variables d'environnement (secrets GitHub) :
-//   FT_CLIENT_ID, FT_CLIENT_SECRET  -> identifiants de l'application créée sur francetravail.io
+// Sources (chacune utilisée si ses secrets GitHub sont présents) :
+//   - Adzuna (source principale)  : ADZUNA_APP_ID, ADZUNA_APP_KEY  -> developer.adzuna.com
+//   - France Travail (facultatif) : FT_CLIENT_ID, FT_CLIENT_SECRET -> francetravail.io
+//     L'API « Offres d'emploi » n'est plus en libre-service : sans habilitation, cette source
+//     est simplement ignorée.
+// Si aucune source ne répond, le fichier existant est conservé.
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
-const TOKEN_URL = 'https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire';
-const SEARCH_URL = 'https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search';
-const PAGE = 150;          // taille max d'une page
-const MAX_INDEX = 1149;    // l'API ne renvoie pas au-delà du 1150e résultat d'une requête
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const { FT_CLIENT_ID, FT_CLIENT_SECRET } = process.env;
-if (!FT_CLIENT_ID || !FT_CLIENT_SECRET) {
-  console.error('FT_CLIENT_ID / FT_CLIENT_SECRET manquants (secrets GitHub).');
-  process.exit(1);
-}
+const sansHtml = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+\n/g, '\n').trim();
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 const config = JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8'));
+const motsCles = (config.motsCles || []).filter(Boolean);
+const demo = !(motsCles.length || config.codesROME?.length);
+const joursMax = Number(config.publieeDepuis || 31);
 
-async function getToken() {
-  const body = new URLSearchParams({
-    grant_type: 'client_credentials',
-    client_id: FT_CLIENT_ID,
-    client_secret: FT_CLIENT_SECRET,
-    scope: 'api_offresdemploiv2 o2dsoffre',
-  });
-  const res = await fetch(TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body,
-  });
-  if (!res.ok) throw new Error(`Jeton refusé (${res.status}) : ${await res.text()}`);
-  return (await res.json()).access_token;
+/* ================= ADZUNA ================= */
+async function adzuna() {
+  const { ADZUNA_APP_ID: id, ADZUNA_APP_KEY: cle } = process.env;
+  if (!id || !cle) { console.log('Adzuna : secrets absents, source ignorée.'); return []; }
+  const az = { ou: 'Bordeaux', rayonKm: 60, pagesParRecherche: 4, ...(config.adzuna || {}) };
+  const recherches = demo ? [{ what: '', pages: 6, jours: 2 }] : motsCles.map((m) => ({ what: m, pages: az.pagesParRecherche, jours: joursMax }));
+  const out = [];
+  for (const r of recherches) {
+    for (let page = 1; page <= r.pages; page++) {
+      const qs = new URLSearchParams({
+        app_id: id, app_key: cle, results_per_page: '50', where: az.ou, distance: String(az.rayonKm),
+        max_days_old: String(r.jours), sort_by: 'date', 'content-type': 'application/json',
+      });
+      if (r.what) qs.set('what', r.what);
+      let res;
+      for (let essai = 0; essai < 3; essai++) {
+        res = await fetch(`https://api.adzuna.com/v1/api/jobs/fr/search/${page}?${qs}`);
+        if (res.status !== 429) break;
+        await sleep(10000 * (essai + 1));
+      }
+      if (!res.ok) throw new Error(`Adzuna ${res.status} : ${(await res.text()).slice(0, 200)}`);
+      const lot = (await res.json()).results || [];
+      out.push(...lot.map(depuisAdzuna));
+      console.log(`Adzuna « ${r.what || 'toutes offres'} » page ${page} : ${lot.length}`);
+      if (lot.length < 50) break;
+      await sleep(2500); // l'offre gratuite limite le nombre d'appels par minute
+    }
+  }
+  return out;
+}
+function depuisAdzuna(o) {
+  const contrat = { permanent: 'CDI', contract: 'CDD' }[o.contract_type] || '';
+  const temps = { full_time: 'Temps plein', part_time: 'Temps partiel' }[o.contract_time] || '';
+  let salaire = '';
+  if (o.salary_min && !Number(o.salary_is_predicted)) {
+    const f = (n) => Math.round(n).toLocaleString('fr-FR');
+    salaire = o.salary_max && o.salary_max !== o.salary_min ? `${f(o.salary_min)} à ${f(o.salary_max)} € par an` : `${f(o.salary_min)} € par an`;
+  }
+  const zone = o.location?.area || [];
+  return {
+    id: 'AZ' + o.id,
+    source: 'Adzuna',
+    intitule: sansHtml(o.title),
+    description: sansHtml(o.description) + '\n\n(Résumé de l’annonce : le texte complet est sur la page d’origine.)',
+    entreprise: sansHtml(o.company?.display_name),
+    entrepriseDescription: '',
+    entrepriseUrl: '',
+    lieu: zone.length ? zone[zone.length - 1] : sansHtml(o.location?.display_name),
+    codePostal: '',
+    lat: Number(o.latitude) || null,
+    lng: Number(o.longitude) || null,
+    typeContrat: contrat,
+    typeContratLibelle: contrat === 'CDI' ? 'CDI' : contrat ? 'CDD / contrat temporaire' : '',
+    dureeTravail: temps,
+    salaire,
+    experience: '',
+    metier: o.category?.label && o.category.label !== 'Unknown' ? o.category.label : '',
+    dateCreation: o.created,
+    dateActualisation: o.created,
+    url: o.redirect_url,
+  };
 }
 
-async function search(token, params) {
-  const out = [];
-  for (let start = 0; start <= MAX_INDEX; start += PAGE) {
-    const end = Math.min(start + PAGE - 1, MAX_INDEX);
-    const qs = new URLSearchParams({ ...params, range: `${start}-${end}` });
-    let res;
-    for (let essai = 0; essai < 4; essai++) {
-      res = await fetch(`${SEARCH_URL}?${qs}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
-      if (res.status !== 429) break;
-      await sleep(1500 * (essai + 1));
+/* ================= FRANCE TRAVAIL (si habilitation) ================= */
+async function franceTravail() {
+  const { FT_CLIENT_ID, FT_CLIENT_SECRET } = process.env;
+  if (!FT_CLIENT_ID || !FT_CLIENT_SECRET) return [];
+  const jeton = await fetch('https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: FT_CLIENT_ID, client_secret: FT_CLIENT_SECRET, scope: 'api_offresdemploiv2 o2dsoffre' }),
+  });
+  if (!jeton.ok) throw new Error(`jeton refusé (${jeton.status}) : l'application n'est sans doute pas habilitée à l'API Offres d'emploi`);
+  const token = (await jeton.json()).access_token;
+  const base = { publieeDepuis: String(joursMax) };
+  if (config.typesContrat?.length) base.typeContrat = config.typesContrat.join(',');
+  const requetes = [];
+  for (const dep of config.departements || ['33']) {
+    if (demo) { requetes.push({ ...base, departement: dep, publieeDepuis: '1' }); continue; }
+    for (const mc of motsCles) {
+      const mots = mc.split(/\s+/).filter((m) => m.length > 1).join(',');
+      if (mots) requetes.push({ ...base, departement: dep, motsCles: mots });
     }
-    if (res.status === 204) break;                       // aucun résultat
-    if (!res.ok) throw new Error(`Recherche ${qs} : ${res.status} ${await res.text()}`);
-    const data = await res.json();
-    const lot = data.resultats || [];
-    out.push(...lot);
-    // Content-Range: offres 0-149/2345
-    const total = Number((res.headers.get('content-range') || '').split('/')[1] || 0);
-    if (lot.length < PAGE || (total && end + 1 >= total)) break;
-    await sleep(350);
+    if (config.codesROME?.length) requetes.push({ ...base, departement: dep, codeROME: config.codesROME.join(',') });
+  }
+  const brutes = [];
+  for (const p of requetes) {
+    for (let debut = 0; debut <= 1149; debut += 150) {
+      const fin = Math.min(debut + 149, 1149);
+      const r = await fetch(`https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search?${new URLSearchParams({ ...p, range: `${debut}-${fin}` })}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+      if (r.status === 204) break;
+      if (!r.ok) throw new Error(`recherche refusée (${r.status})`);
+      const lot = (await r.json()).resultats || [];
+      brutes.push(...lot);
+      const total = Number((r.headers.get('content-range') || '').split('/')[1] || 0);
+      if (lot.length < 150 || (total && fin + 1 >= total)) break;
+      await sleep(350);
+    }
+  }
+  const out = [];
+  for (const o of brutes) {
+    let lat = Number(o.lieuTravail?.latitude), lng = Number(o.lieuTravail?.longitude);
+    if ((!lat || !lng) && o.lieuTravail?.commune) {
+      try {
+        const g = await (await fetch(`https://geo.api.gouv.fr/communes/${o.lieuTravail.commune}?fields=centre`)).json();
+        [lng, lat] = g.centre?.coordinates || [];
+      } catch { /* sans coordonnées */ }
+    }
+    out.push({
+      id: o.id, source: 'France Travail', intitule: o.intitule, description: o.description || '',
+      entreprise: o.entreprise?.nom || '', entrepriseDescription: o.entreprise?.description || '', entrepriseUrl: o.entreprise?.url || '',
+      lieu: o.lieuTravail?.libelle || '', codePostal: o.lieuTravail?.codePostal || '', lat: lat || null, lng: lng || null,
+      typeContrat: o.typeContrat || '', typeContratLibelle: o.typeContratLibelle || '',
+      dureeTravail: o.dureeTravailLibelleConverti || o.dureeTravailLibelle || '', salaire: o.salaire?.libelle || '',
+      experience: o.experienceLibelle || '', metier: o.appellationlibelle || o.romeLibelle || '',
+      dateCreation: o.dateCreation, dateActualisation: o.dateActualisation || o.dateCreation,
+      url: o.origineOffre?.urlOrigine || `https://candidat.francetravail.fr/offres/recherche/detail/${o.id}`,
+    });
   }
   return out;
 }
 
-// Coordonnées manquantes : centre de la commune via geo.api.gouv.fr
-const cacheCommunes = new Map();
-async function centreCommune(code) {
-  if (!code) return null;
-  if (cacheCommunes.has(code)) return cacheCommunes.get(code);
-  let centre = null;
-  try {
-    const r = await fetch(`https://geo.api.gouv.fr/communes/${code}?fields=centre`);
-    if (r.ok) {
-      const j = await r.json();
-      const [lng, lat] = j.centre?.coordinates || [];
-      if (lat && lng) centre = { lat, lng };
-    }
-  } catch { /* on laisse sans coordonnées */ }
-  cacheCommunes.set(code, centre);
-  return centre;
-}
-
-function urlOffre(o) {
-  return o.origineOffre?.urlOrigine
-    || `https://candidat.francetravail.fr/offres/recherche/detail/${o.id}`;
-}
-
-async function simplifier(o) {
-  let lat = Number(o.lieuTravail?.latitude);
-  let lng = Number(o.lieuTravail?.longitude);
-  if (!lat || !lng) {
-    const c = await centreCommune(o.lieuTravail?.commune);
-    if (c) ({ lat, lng } = c);
-  }
-  return {
-    id: o.id,
-    source: 'France Travail',
-    intitule: o.intitule,
-    description: o.description || '',
-    entreprise: o.entreprise?.nom || '',
-    entrepriseDescription: o.entreprise?.description || '',
-    entrepriseUrl: o.entreprise?.url || '',
-    lieu: o.lieuTravail?.libelle || '',
-    codePostal: o.lieuTravail?.codePostal || '',
-    lat: lat || null,
-    lng: lng || null,
-    typeContrat: o.typeContrat || '',
-    typeContratLibelle: o.typeContratLibelle || '',
-    dureeTravail: o.dureeTravailLibelleConverti || o.dureeTravailLibelle || '',
-    salaire: o.salaire?.libelle || o.salaire?.commentaire || '',
-    experience: o.experienceLibelle || '',
-    metier: o.appellationlibelle || o.romeLibelle || '',
-    dateCreation: o.dateCreation,
-    dateActualisation: o.dateActualisation || o.dateCreation,
-    url: urlOffre(o),
-  };
-}
-
-const token = await getToken();
-const base = { publieeDepuis: String(config.publieeDepuis || 31) };
-if (config.typesContrat?.length) base.typeContrat = config.typesContrat.join(',');
-
-const requetes = [];
-const demo = !(config.motsCles?.length || config.codesROME?.length);
-for (const dep of config.departements || ['33']) {
-  if (demo) {
-    requetes.push({ ...base, departement: dep, publieeDepuis: '1' });
-    continue;
-  }
-  for (const mc of config.motsCles || []) {
-    // Les mots d'une expression doivent tous être présents : on les sépare par des virgules
-    const mots = mc.split(/\s+/).filter((m) => m.length > 1).join(',');
-    if (mots) requetes.push({ ...base, departement: dep, motsCles: mots });
-  }
-  if (config.codesROME?.length) {
-    requetes.push({ ...base, departement: dep, codeROME: config.codesROME.join(',') });
-  }
-}
-
-const parId = new Map();
-for (const p of requetes) {
-  const res = await search(token, p);
-  console.log(`${JSON.stringify(p)} -> ${res.length} offres`);
-  for (const o of res) parId.set(o.id, o);
-  await sleep(350);
-}
-
+/* ================= ASSEMBLAGE ================= */
 const offres = [];
-for (const o of parId.values()) offres.push(await simplifier(o));
-offres.sort((a, b) => (b.dateCreation || '').localeCompare(a.dateCreation || ''));
+const sources = [];
+for (const [nom, fn] of [['France Travail', franceTravail], ['Adzuna', adzuna]]) {
+  try {
+    const l = await fn();
+    if (l.length) { offres.push(...l); sources.push(nom); }
+  } catch (e) {
+    console.warn(`${nom} ignoré : ${e.message}`);
+  }
+}
+if (!offres.length) {
+  console.error('Aucune offre récupérée : data/offres.json est conservé tel quel.');
+  process.exit(sources.length ? 0 : 1);
+}
+
+// Dédoublonnage (même id, ou même poste chez le même employeur au même endroit)
+const vus = new Set();
+const uniques = offres.filter((o) => {
+  const k1 = o.id, k2 = `${norm(o.intitule)}|${norm(o.entreprise)}|${norm(o.lieu)}`;
+  if (vus.has(k1) || (o.entreprise && vus.has(k2))) return false;
+  vus.add(k1); vus.add(k2); return true;
+});
+uniques.sort((a, b) => (b.dateCreation || '').localeCompare(a.dateCreation || ''));
 
 await mkdir(new URL('../data/', import.meta.url), { recursive: true });
 await writeFile(
   new URL('../data/offres.json', import.meta.url),
-  JSON.stringify({ genere: new Date().toISOString(), demo, nombre: offres.length, offres }, null, 1),
+  JSON.stringify({ genere: new Date().toISOString(), demo, sources, nombre: uniques.length, offres: uniques }, null, 1),
 );
-console.log(`${offres.length} offres écrites dans data/offres.json${demo ? ' (mode démonstration : métier non renseigné)' : ''}`);
+console.log(`${uniques.length} offres écrites (${sources.join(' + ')})${demo ? ' — mode démonstration : métier non renseigné' : ''}`);

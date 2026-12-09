@@ -411,7 +411,7 @@ function vueOffres() {
       <button class="btn" data-act="ajouter">＋ Ajouter une offre</button>
     </div>
     ${ERREUR_OFFRES ? `<div class="bandeau warn">${esc(ERREUR_OFFRES)}</div>` : ''}
-    ${META?.exemple ? `<div class="bandeau info">Ce sont des <b>offres d'exemple</b> pour essayer l'appli. Les vraies offres France Travail arriveront dès que la récupération automatique sera branchée (voir le guide d'installation).</div>` : META?.demo ? `<div class="bandeau info">Métier pas encore renseigné : l'appli affiche toutes les offres publiées hier en Gironde. Renseigne le métier dans <code>config.json</code> pour des offres ciblées.</div>` : ''}
+    ${META?.exemple ? `<div class="bandeau info">Ce sont des <b>offres d'exemple</b> pour essayer l'appli. Les vraies offres arriveront dès la première récupération automatique.</div>` : META?.demo ? `<div class="bandeau info">Métiers pas encore choisis : ce sont les offres des deux derniers jours autour de Bordeaux. <a href="#reglages">Importe et fais étudier ton CV</a> pour recevoir des offres ciblées.</div>` : ''}
     ${!S.profil.motsCles ? `<div class="bandeau info">📄 <a href="#reglages">Importe ton CV dans Réglages</a> : Claude l'étudie, te propose des métiers et les offres sont ensuite classées selon ton profil.</div>` : ''}
     <div class="chips">
       ${[['atrier', 'À trier'], ['gardee', '★ Gardées'], ['ecartee', 'Écartées'], ['toutes', 'Toutes']].map(([k, t]) => `<button class="chip ${filtres.liste === k ? 'on' : ''}" data-act="liste" data-v="${k}">${t}<span class="n">${cpt[k]}</span></button>`).join('')}

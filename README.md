@@ -1,7 +1,7 @@
 # Ma recherche d'emploi
 
 Web app (iPhone + PC) pour la recherche d'emploi de Claire :
-offres France Travail du jour dans un cercle réglable autour de la maison, suivi des candidatures avec relances, lettre de motivation et préparation d'entretien avec Claude, bilan de la semaine.
+offres du jour (Adzuna) dans un cercle réglable autour de la maison, suivi des candidatures avec relances, lettre de motivation et préparation d'entretien avec Claude, bilan de la semaine.
 
 ## Contenu
 
@@ -10,7 +10,7 @@ offres France Travail du jour dans un cercle réglable autour de la maison, suiv
 | `index.html` | L'appli (une seule page, aucune installation) |
 | `data/offres.json` | Les offres affichées. Contient d'abord des **offres d'exemple**, remplacées au premier lancement de la récupération |
 | `config.json` | Métier(s) et départements à surveiller |
-| `scripts/fetch-offres.mjs` | Récupère les offres via l'API France Travail |
+| `scripts/fetch-offres.mjs` | Récupère les offres via l'API Adzuna (et France Travail si l'accès est accordé) |
 | `.github/workflows/offres.yml` | Lance la récupération chaque matin (~6 h) |
 | `manifest.webmanifest`, `*.png` | Icône et installation sur l'écran d'accueil |
 
@@ -18,10 +18,11 @@ offres France Travail du jour dans un cercle réglable autour de la maison, suiv
 
 1. **Dépôt GitHub** : créer un dépôt (ex. `recherche-emploi`) et y déposer tous les fichiers, dossiers `.github` et `data` compris.
 2. **GitHub Pages** : Settings → Pages → *Deploy from a branch* → `main` / `(root)`. L'adresse de l'appli s'affiche après une minute.
-3. **Compte France Travail** : sur <https://francetravail.io>, créer un compte, déclarer une application, l'abonner à l'API **« Offres d'emploi v2 »**, puis noter l'*identifiant client* et la *clé secrète*.
+3. **Compte Adzuna** (source des offres) : sur <https://developer.adzuna.com/signup>, créer un compte gratuit (usage « Personal job search »). Le tableau de bord affiche l'**App ID** et l'**App Key**.
 4. **Secrets** : dans le dépôt, Settings → Secrets and variables → Actions → *New repository secret* :
-   - `FT_CLIENT_ID` = identifiant client
-   - `FT_CLIENT_SECRET` = clé secrète
+   - `ADZUNA_APP_ID` = App ID
+   - `ADZUNA_APP_KEY` = App Key
+   - (facultatif) `FT_CLIENT_ID` / `FT_CLIENT_SECRET` : identifiants francetravail.io. L'API « Offres d'emploi » de France Travail n'est plus en libre-service (accès sur demande via le formulaire de contact de francetravail.io) ; tant qu'elle n'est pas accordée, cette source est ignorée sans erreur.
 5. **Premier lancement** : onglet Actions → « Offres du jour » → *Run workflow*. Les vraies offres remplacent les exemples. Ensuite, la récupération tourne seule chaque matin.
 6. **Le métier** (dès que Claire le donne) : dans `config.json`, remplir `motsCles`, par exemple `["assistante administrative", "secrétaire"]`, et/ou `codesROME`. Tant que c'est vide, l'appli reçoit toutes les offres publiées la veille en Gironde.
    Dans l'appli, **Réglages → Métiers et mots-clés** sert à classer les offres par pertinence.
@@ -33,7 +34,7 @@ offres France Travail du jour dans un cercle réglable autour de la maison, suiv
 
 ## Le cercle de recherche
 
-Réglages → Zone de recherche : taper l'adresse de la maison puis « Centrer », ou déplacer le point sur la carte, et régler le rayon (2 à 80 km). Le filtre s'applique immédiatement, sans attendre le lendemain. Les offres sont récupérées pour tout le département : si le cercle déborde de la Gironde, ajouter les départements voisins dans `config.json` (ex. `["33", "24", "40", "47"]`).
+Réglages → Zone de recherche : taper l'adresse de la maison puis « Centrer », ou déplacer le point sur la carte, et régler le rayon (2 à 80 km). Le filtre s'applique immédiatement, sans attendre le lendemain. Les offres sont récupérées dans un rayon de 60 km autour de Bordeaux (`adzuna` dans `config.json`) : agrandir `rayonKm` si le cercle de l'appli va plus loin.
 
 ## Synchronisation iPhone ↔ PC
 
