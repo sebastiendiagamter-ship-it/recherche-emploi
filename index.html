@@ -1205,7 +1205,41 @@ function carteSourcesHTML() {
   return `<div class="carte" id="carteSources"><h2>Sources des annonces</h2>
       <p class="note">Dernier passage du robot : <b>${esc(quand)}</b>. Il passe chaque matin vers 6 h.</p>
       ${lignes ? `<ul class="sources">${lignes}</ul>` : ''}
+      <div class="actions" style="margin-top:12px">
+        <button class="btn pri" data-act="lancerRecherche" ${RECHERCHE_EN_COURS ? 'disabled' : ''}>${RECHERCHE_EN_COURS ? '<span class="spin"></span> Recherche en cours… (3 à 5 min)' : '🔄 Lancer une recherche maintenant'}</button>
+      </div>
+      ${D.ghJeton ? '' : '<p class="note">Ce bouton a besoin du jeton GitHub (carte Synchronisation).</p>'}
     </div>`;
+}
+// Recherche manuelle : relance le robot sur GitHub puis attend le nouveau fichier d'offres
+let RECHERCHE_EN_COURS = false;
+async function lancerRecherche() {
+  if (RECHERCHE_EN_COURS) return;
+  if (!D.ghJeton) return toast('Il faut d’abord le jeton GitHub (carte Synchronisation) pour lancer le robot depuis l’appli.', 6000);
+  const avant = META?.genere || '';
+  const idsAvant = new Set(OFFRES.map((o) => o.id));
+  try {
+    await gh(`/repos/${depotGitHub()}/actions/workflows/offres.yml/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
+  } catch (e) {
+    return toast('Impossible de lancer le robot : ' + (/40[34]/.test(e.message) ? 'le jeton GitHub n’a pas le droit de le faire (« public_repo »)' : e.message) + '.', 7000);
+  }
+  RECHERCHE_EN_COURS = true;
+  if (vueCourante === 'reglages') rendre();
+  toast('Recherche lancée : EURES, Jooble, Service Public et boîte Gmail. Résultats dans 3 à 5 minutes.', 5000);
+  const debut = Date.now();
+  while (Date.now() - debut < 10 * 60e3) {
+    await new Promise((ok) => setTimeout(ok, 20e3));
+    await chargerOffres();
+    if (META?.genere && META.genere !== avant) {
+      RECHERCHE_EN_COURS = false;
+      const nouvelles = OFFRES.filter((o) => !idsAvant.has(o.id)).length;
+      if (!$('#voile').classList.contains('ouvert')) rendre();
+      return toast(`Recherche terminée : ${OFFRES.length} annonces, dont ${nouvelles} nouvelle${nouvelles > 1 ? 's' : ''}.`, 7000);
+    }
+  }
+  RECHERCHE_EN_COURS = false;
+  if (vueCourante === 'reglages') rendre();
+  toast('Le robot n’a pas encore fini (ou a échoué). Réessaie dans quelques minutes.', 7000);
 }
 function vueReglages() {
   const p = S.profil;
@@ -1502,6 +1536,7 @@ document.addEventListener('click', (e) => {
     case 'etudierCV': etudierCV(el); break;
     case 'lireAnalyse': try { appliquerAnalyse(lireJSONAnalyse($('#reponseAnalyse').value)); } catch (err) { toast('Réponse illisible : copie toute la réponse de Claude (' + err.message + ').', 5000); } break;
     case 'utiliserMetiers': utiliserMetiers(el); break;
+    case 'lancerRecherche': lancerRecherche(); break;
     case 'importer': $('#fichierImport').click(); break;
   }
 });
