@@ -983,6 +983,87 @@ async function lireAnnonce(url) {
   etat['Texte complet'] = { detail: [msg, ...Object.entries(raisonsLecture).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${k} (${n})`)] };
 }
 
+/* ---------- Commune lue dans le texte, pour les annonces sans lieu précis (souvent EURES : « Gironde ») ---------- */
+// Les communes de Gironde viennent de geo.api.gouv.fr. On retient d'abord une commune annoncée comme lieu
+// (« poste basé à Libourne », « Lieu : Mérignac », « Pessac (33) »), sinon la première citée clairement.
+// Les noms qui sont aussi des appellations de vin ne comptent que s'ils sont annoncés comme lieu.
+const AMBIGUES = new Set(['salles', 'margaux', 'pauillac', 'pomerol', 'sauternes', 'saint emilion', 'barsac', 'fronsac', 'cadillac', 'loupiac', 'saint estephe', 'saint julien beychevelle', 'listrac medoc', 'moulis en medoc', 'lalande de pomerol', 'blaye', 'bourg', 'graves', 'mios', 'tresses', 'gours']);
+const LIEU_ANNONCE = /(bas[ée]e?s?|situ[ée]e?s?|localis[ée]e?s?|implant[ée]e?s?|poste|agence|site|si[èe]ge|lieu(?: de travail)?|ville|secteur|commune|r[ée]sidence|[ée]tablissement|magasin|bureaux?|au sein de|sur)\s*(?::|à|a|de|d'|du|sur|en)?\s*(?:la commune de |l'agence de |notre agence de |notre site de )?$/i;
+const PAS_LE_LIEU = /(min(?:utes)?|km|heures?|proche|pr[èe]s|portes?|sud|nord|est|ouest|autour|environs|r[ée]gion|m[ée]tropole|agglom[ée]ration|rive droite|rive gauche|entre|et|ou|vers)\s*(?:de|d'|du|des)?\s*$/i;
+let communes33 = null;
+async function chargerCommunes() {
+  if (communes33) return communes33;
+  try {
+    const l = await (await fetch('https://geo.api.gouv.fr/departements/33/communes?fields=nom,centre')).json();
+    communes33 = l.filter((c) => c.centre).map((c) => {
+      const motif = c.nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[- ]/g, '[- ]').replace(/^Saint\b/, '(?:Saint|St)').replace(/^Sainte\b/, '(?:Sainte|Ste)');
+      return { nom: c.nom, cle: norm(c.nom), lat: c.centre.coordinates[1], lng: c.centre.coordinates[0],
+        re: new RegExp(`(?<![\\p{L}-])(?:${motif}|${motif.toUpperCase()})(?![\\p{L}]|[-–]\\p{L})`, 'gu') };
+    }).sort((a, b) => b.nom.length - a.nom.length);
+  } catch { communes33 = []; }
+  return communes33;
+}
+function communeDansTexte(titre, texte, liste) {
+  // Le lieu écrit dans l'intitulé (« … - 33 - Bordeaux », « … à Pessac ») passe avant le texte
+  for (const c of liste) {
+    for (const m of String(titre || '').matchAll(c.re)) {
+      const avant = titre.slice(Math.max(0, m.index - 40), m.index);
+      if (!PAS_LE_LIEU.test(avant) && (!AMBIGUES.has(c.cle) || LIEU_ANNONCE.test(avant))) return c;
+    }
+  }
+  const t = String(texte || '');
+  let loin = null;
+  for (const c of liste) {
+    for (const m of t.matchAll(c.re)) {
+      const avant = t.slice(Math.max(0, m.index - 40), m.index), apres = t.slice(m.index + m[0].length, m.index + m[0].length + 8);
+      if (PAS_LE_LIEU.test(avant)) continue;
+      const annonce = LIEU_ANNONCE.test(avant) || /^\s*\(\s*33/.test(apres) || /33\d{3}\s*$/.test(avant);
+      if (annonce) return c;
+      if (AMBIGUES.has(c.cle)) continue;
+      if (c.cle === 'bordeaux' && !/(?:^|\s)(à|a)\s*$/i.test(avant)) continue;
+      if (!loin || m.index < loin.pos) loin = { c, pos: m.index };
+    }
+  }
+  return loin?.c || null;
+}
+{
+  const sansLieu = offres.filter((o) => !o.lat);
+  if (sansLieu.length) {
+    const liste = await chargerCommunes();
+    let trouves = 0;
+    for (const o of sansLieu) {
+      const c = communeDansTexte(o.intitule, o.description || '', liste);
+      if (c) { Object.assign(o, { lieu: c.nom, lat: c.lat, lng: c.lng, zoneLarge: false, lieuDuTexte: true }); trouves++; }
+    }
+    const msg = `${sansLieu.length} annonces sans commune : ${trouves} placées grâce à la commune citée dans le texte, ${sansLieu.length - trouves} restent « Gironde »${liste.length ? '' : ' (liste des communes indisponible)'}`;
+    console.log('Lieux : ' + msg);
+    etat['Lieux'] = { detail: [msg] };
+  }
+}
+
+// Annonce qui exige une langue étrangère (Claire n'en parle pas) : « anglais courant », « bilingue », niveau B2…
+// Une langue seulement « appréciée » ou « un plus » ne compte pas. Une annonce rédigée en anglais compte.
+const LANGUES = /\b(anglais|anglaise|english|allemand|espagnol|italien|portugais|neerlandais|chinois|mandarin|arabe|russe|japonais|langues? etrangeres?|bilingue|trilingue|multilingue)\b/;
+const FACULTATIF = /\b(un plus|apprecie|appreciee|appreciees|serait un|atout|souhaite|souhaitee|souhaitable|idealement|bonus|serait apprecie|est un plus|constitue un plus)\b/;
+const EXIGE = /(bilingue|trilingue|courant|exig|obligatoire|indispensable|maitris|professionnel|fluent|requis|imperati|necessaire|operationnel|toeic|toefl|aisance|capacite a|pratique|natif|native|langue de travail|connaissance|\b(niveau|lu|ecrit|parle|oral|orale|basique|notions|b1|b2|c1|c2)\b)/;
+function exigeLangue(o, normer) {
+  if (/\b(bilingue|trilingue)\b/.test(normer(o.intitule || ''))) return 'bilingue';
+  const t = normer(`${o.intitule || ''} ${o.description || ''}`);
+  const re = new RegExp(LANGUES.source, 'g');
+  for (const m of t.matchAll(re)) {
+    // Fenêtre autour de la langue citée : ce qui est dit juste avant et juste après
+    const avant = t.slice(Math.max(0, m.index - 70), m.index), apres = t.slice(m.index, m.index + 90);
+    const fenetre = avant.slice(-45) + ' ' + apres;
+    if (FACULTATIF.test(fenetre)) continue;
+    if (/^(bilingue|trilingue|multilingue)$/.test(m[1]) || EXIGE.test(fenetre)) return fenetre.trim().replace(/\s+/g, ' ').slice(0, 110);
+  }
+// Annonce rédigée en anglais
+  const mots = normer(o.description || '').split(/\s+/);
+  const en = mots.filter((w) => /^(the|and|you|your|with|our|for|will|are|we|of|to|in|is|be)$/.test(w)).length;
+  if (mots.length > 60 && en / mots.length > 0.08) return 'annonce rédigée en anglais';
+  return '';
+}
+
 /* ---------- Exclusions posées dans l'appli (fenêtre « Pourquoi écarter ? ») ---------- */
 {
   const ex = config.exclusions || {};
@@ -995,7 +1076,8 @@ async function lireAnnonce(url) {
       || (e && emp.some((m) => e.includes(m)))
       || (ex.contrats || []).includes(o.typeContrat)
       || (ex.tempsPartiel && /partiel/i.test(o.dureeTravail || ''))
-      || (ex.sites || []).includes(siteDe(o.source))) offres.splice(i, 1);
+      || (ex.sites || []).includes(siteDe(o.source))
+      || (ex.langues !== false && exigeLangue(o, (x) => norm(x).replace(/[^a-z0-9]+/g, ' ')))) offres.splice(i, 1);
   }
   if (avant !== offres.length) console.log(`Exclusions : ${avant - offres.length} annonces écartées selon les règles de l'appli`);
   etat['Exclusions'] = { detail: [`${avant - offres.length} annonces non récupérées (règles posées dans l'appli)`] };

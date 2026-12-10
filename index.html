@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma recherche d'emploi</title>
 <meta name="theme-color" content="#1B2540">
-<meta name="version-appli" content="20261210-085929">
+<meta name="version-appli" content="20261210-091117">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -368,7 +368,7 @@ function etatVierge() {
     version: 1,
     maj: new Date(0).toISOString(),
     majReglages: new Date(0).toISOString(),
-    profil: { prenom: 'Claire', motsCles: '', exclure: '', contrats: [], temps: 'tous', cv: '', atouts: '', exclEmployeurs: '', exclContrats: [], exclPartiel: false, exclSites: [] },
+    profil: { prenom: 'Claire', motsCles: '', exclure: '', contrats: [], temps: 'tous', cv: '', atouts: '', exclEmployeurs: '', exclContrats: [], exclPartiel: false, exclSites: [], exclLangues: true },
     zone: { ...CENTRE_DEFAUT, rayon: 25, sansLieu: false },
     objectif: 5,
     relanceJours: 7,
@@ -575,12 +575,41 @@ function toutesOffres() {
   });
 }
 // Règles posées en écartant des annonces (fenêtre « Pourquoi écarter ? ») ou dans Réglages
+// Annonce qui exige une langue étrangère (Claire n'en parle pas) : « anglais courant », « bilingue », niveau B2…
+// Une langue seulement « appréciée » ou « un plus » ne compte pas. Une annonce rédigée en anglais compte.
+const LANGUES = /\b(anglais|anglaise|english|allemand|espagnol|italien|portugais|neerlandais|chinois|mandarin|arabe|russe|japonais|langues? etrangeres?|bilingue|trilingue|multilingue)\b/;
+const FACULTATIF = /\b(un plus|apprecie|appreciee|appreciees|serait un|atout|souhaite|souhaitee|souhaitable|idealement|bonus|serait apprecie|est un plus|constitue un plus)\b/;
+const EXIGE = /(bilingue|trilingue|courant|exig|obligatoire|indispensable|maitris|professionnel|fluent|requis|imperati|necessaire|operationnel|toeic|toefl|aisance|capacite a|pratique|natif|native|langue de travail|connaissance|\b(niveau|lu|ecrit|parle|oral|orale|basique|notions|b1|b2|c1|c2)\b)/;
+function exigeLangue(o, normer) {
+  if (/\b(bilingue|trilingue)\b/.test(normer(o.intitule || ''))) return 'bilingue';
+  const t = normer(`${o.intitule || ''} ${o.description || ''}`);
+  const re = new RegExp(LANGUES.source, 'g');
+  for (const m of t.matchAll(re)) {
+    // Fenêtre autour de la langue citée : ce qui est dit juste avant et juste après
+    const avant = t.slice(Math.max(0, m.index - 70), m.index), apres = t.slice(m.index, m.index + 90);
+    const fenetre = avant.slice(-45) + ' ' + apres;
+    if (FACULTATIF.test(fenetre)) continue;
+    if (/^(bilingue|trilingue|multilingue)$/.test(m[1]) || EXIGE.test(fenetre)) return fenetre.trim().replace(/\s+/g, ' ').slice(0, 110);
+  }
+// Annonce rédigée en anglais
+  const mots = normer(o.description || '').split(/\s+/);
+  const en = mots.filter((w) => /^(the|and|you|your|with|our|for|will|are|we|of|to|in|is|be)$/.test(w)).length;
+  if (mots.length > 60 && en / mots.length > 0.08) return 'annonce rédigée en anglais';
+  return '';
+}
+const cacheLangue = new Map();
+function exigeLangueAnnonce(o) {
+  if (!cacheLangue.has(o.id)) cacheLangue.set(o.id, exigeLangue(o, (t) => norm(t).replace(/[^a-z0-9]+/g, ' ')));
+  return cacheLangue.get(o.id);
+}
+const exclLangues = () => S.profil.exclLangues !== false; // activée par défaut : Claire ne parle pas de langue étrangère
 function estExclue(o) {
   const p = S.profil;
   const emp = motsListe(p.exclEmployeurs), e = norm(o.entreprise);
   if (e && emp.some((m) => e.includes(m))) return true;
   if ((p.exclContrats || []).includes(o.typeContrat)) return true;
   if (p.exclPartiel && norm(o.dureeTravail).includes('partiel')) return true;
+  if (exclLangues() && exigeLangueAnnonce(o)) return true;
   const sites = p.exclSites || [];
   if (sites.length && sourcesOffre(o).every((x) => sites.includes(x.site))) return true;
   return false;
@@ -625,7 +654,8 @@ function scorer(o) {
   if ((Date.now() - new Date(o.dateCreation)) / 864e5 < 3) s += 5;
   return Math.max(0, Math.min(100, Math.round(s)));
 }
-const dansZone = (o) => (o.dist == null ? (o.zoneLarge || S.zone.sansLieu) : o.dist <= S.zone.rayon);
+// Sans commune précise (« Gironde »), l'annonce n'apparaît que si la case « offres sans lieu précis » est cochée
+const dansZone = (o) => (o.dist == null ? !!S.zone.sansLieu : o.dist <= S.zone.rayon);
 const etatOffre = (id) => S.offres[id]?.etat || '';
 const candidaturesActives = () => S.candidatures.filter((c) => !c.supprime);
 const candPourOffre = (id) => candidaturesActives().find((c) => c.offreId === id);
@@ -746,7 +776,7 @@ function vueDev() {
       </div>
       <pre class="dev-pre">${esc(Object.entries(parSource).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g.padEnd(28)} ${n}`).join('\n'))}</pre>
       <details class="dev-src"><summary><b>Recherche du robot</b> · ${(META?.motsCles || []).length} métiers</summary><pre class="dev-pre" id="devConfig">${esc((META?.motsCles || []).join('\n'))}</pre></details>
-      <details class="dev-src"><summary><b>Règles d'exclusion</b> (profil)</summary><pre class="dev-pre">${esc([`Mots : ${p.exclure || '–'}`, `Employeurs : ${p.exclEmployeurs || '–'}`, `Contrats : ${(p.exclContrats || []).join(', ') || '–'}`, `Temps partiel : ${p.exclPartiel ? 'exclu' : 'accepté'}`, `Sites : ${(p.exclSites || []).join(', ') || '–'}`].join('\n'))}</pre></details>
+      <details class="dev-src"><summary><b>Règles d'exclusion</b> (profil)</summary><pre class="dev-pre">${esc([`Mots : ${p.exclure || '–'}`, `Employeurs : ${p.exclEmployeurs || '–'}`, `Contrats : ${(p.exclContrats || []).join(', ') || '–'}`, `Temps partiel : ${p.exclPartiel ? 'exclu' : 'accepté'}`, `Langue étrangère exigée : ${exclLangues() ? 'exclue' : 'acceptée'}`, `Sites : ${(p.exclSites || []).join(', ') || '–'}`].join('\n'))}</pre></details>
     </div>
 
     <div class="carte"><h2>Activité de Claire</h2>
@@ -1122,6 +1152,7 @@ function ouvrirEcarter(id) {
     ${o.entreprise ? opt('employeur', `Je ne veux pas travailler chez <b>${esc(o.entreprise)}</b>`) : ''}
     ${o.typeContrat && o.typeContrat !== 'CDI' ? opt('contrat', `Pas de contrat <b>${esc(CONTRATS[o.typeContrat] || o.typeContrat)}</b>`) : ''}
     ${partiel ? opt('partiel', 'Pas de <b>temps partiel</b>') : ''}
+    ${!exclLangues() ? opt('langues', 'Pas d’annonce qui <b>exige une langue étrangère</b>') : ''}
     ${dist != null && dist > 3 ? opt('distance', `Trop loin (${dist} km) : réduire mon cercle à <b>${Math.max(3, dist - 1)} km</b>`) : ''}
     ${src.groupe === 'Jooble' && src.site !== 'Jooble' ? opt('site', `Ne plus montrer les annonces du site <b>${esc(src.site)}</b>`) : ''}
     ${opt('autre', 'Autre raison (juste écarter cette annonce)')}
@@ -1141,6 +1172,7 @@ function confirmerEcarter(id) {
   if (coche('employeur') && o.entreprise) { ajouterListe('exclEmployeurs', o.entreprise.trim()); regles.push(o.entreprise.trim()); }
   if (coche('contrat') && o.typeContrat) { p.exclContrats = [...new Set([...(p.exclContrats || []), o.typeContrat])]; regles.push(CONTRATS[o.typeContrat] || o.typeContrat); }
   if (coche('partiel')) { p.exclPartiel = true; regles.push('temps partiel'); }
+  if (coche('langues')) { p.exclLangues = true; regles.push('langue étrangère'); }
   if (coche('site')) { const st = sourcesOffre(o)[0].site; p.exclSites = [...new Set([...(p.exclSites || []), st])]; regles.push('site ' + st); }
   if (coche('distance') && o.lat) { S.zone.rayon = Math.max(3, Math.round(distanceKm(S.zone, o)) - 1); regles.push(`cercle ${S.zone.rayon} km`); }
   trier(id, 'ecartee');
@@ -1154,7 +1186,7 @@ function confirmerEcarter(id) {
 function planifierExclusionsDepot() { if (!D.ghJeton) return; clearTimeout(window._exT); window._exT = setTimeout(envoyerExclusionsDepot, 3000); }
 async function envoyerExclusionsDepot() {
   const p = S.profil, r = depotGitHub();
-  const ex = { mots: motsListe(p.exclure), employeurs: motsListe(p.exclEmployeurs), contrats: p.exclContrats || [], tempsPartiel: !!p.exclPartiel, sites: p.exclSites || [] };
+  const ex = { mots: motsListe(p.exclure), employeurs: motsListe(p.exclEmployeurs), contrats: p.exclContrats || [], tempsPartiel: !!p.exclPartiel, sites: p.exclSites || [], langues: exclLangues() };
   try {
     const f = await gh(`/repos/${r}/contents/config.json`);
     const cfg = JSON.parse(new TextDecoder().decode(deb64(f.content.replace(/\s/g, ''))));
@@ -1171,6 +1203,7 @@ function oterRegle(type, v) {
   if (type === 'employeur') oter('exclEmployeurs');
   if (type === 'contrat') p.exclContrats = (p.exclContrats || []).filter((x) => x !== v);
   if (type === 'partiel') p.exclPartiel = false;
+  if (type === 'langues') p.exclLangues = false;
   if (type === 'site') p.exclSites = (p.exclSites || []).filter((x) => x !== v);
   enregistrer({ reglages: true }); planifierExclusionsDepot(); rendre();
 }
@@ -1182,6 +1215,7 @@ function carteExclusionsHTML() {
     ...String(p.exclEmployeurs || '').split(',').map((x) => x.trim()).filter(Boolean).map((m) => puce('employeur', m, `Employeur : ${m}`)),
     ...(p.exclContrats || []).map((c) => puce('contrat', c, `Contrat : ${CONTRATS[c] || c}`)),
     ...(p.exclPartiel ? [puce('partiel', '1', 'Temps partiel')] : []),
+    ...(exclLangues() ? [puce('langues', '1', 'Langue étrangère exigée')] : []),
     ...(p.exclSites || []).map((st) => puce('site', st, `Site : ${st}`)),
   ];
   return `<div class="carte" id="carteExclusions"><h2>Ce que je ne veux plus voir <span class="compte">${l.length} règle${l.length > 1 ? 's' : ''}</span></h2>

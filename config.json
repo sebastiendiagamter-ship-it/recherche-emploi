@@ -90,7 +90,8 @@
     ],
     "contrats": [],
     "tempsPartiel": true,
-    "sites": []
+    "sites": [],
+    "langues": true
   },
   "employeurs": [
     "Crédit Agricole Aquitaine",
