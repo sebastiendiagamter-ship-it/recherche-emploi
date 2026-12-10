@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma recherche d'emploi</title>
 <meta name="theme-color" content="#1B2540">
-<meta name="version-appli" content="20261210-055604">
+<meta name="version-appli" content="20261210-060055">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -487,26 +487,32 @@ function reprendreIdsFusionnes() {
   }
   if (change) enregistrer();
 }
-// Nouvelles annonces : celles apparues au dernier passage du robot, par rapport au passage précédent vu sur cet appareil.
+// Nouvelles annonces : celles apparues depuis un passage du robot vu sur cet appareil.
+// Elles restent « nouvelles » d'un passage à l'autre tant qu'elles ne sont ni gardées ni écartées.
 let NOUVELLES = new Set();
 function majNouveautes() {
   if (!META?.genere) return;
   const ids = OFFRES.map((o) => o.id);
+  const presentes = new Set(ids);
+  let liste = (D.idsNouveaux || []).filter((id) => presentes.has(id) && !etatOffre(id));
+  let aEnregistrer = liste.length !== (D.idsNouveaux || []).length;
   if (D.passeVue !== META.genere) {
-    let nouv;
+    let arrivees;
     if (Array.isArray(D.idsConnus)) {
       const connus = new Set(D.idsConnus);
-      nouv = ids.filter((id) => !connus.has(id));
+      arrivees = ids.filter((id) => !connus.has(id));
     } else {
       // Première fois sur cet appareil : on considère comme nouvelles les annonces publiées depuis hier
       const hier = Date.now() - 36 * 3600e3;
-      nouv = OFFRES.filter((o) => new Date(o.dateCreation || 0).getTime() >= hier).map((o) => o.id);
+      arrivees = OFFRES.filter((o) => new Date(o.dateCreation || 0).getTime() >= hier).map((o) => o.id);
     }
-    D.idsNouveaux = nouv; D.idsConnus = ids; D.passeVue = META.genere;
-    enregistrerAppareil();
-    if (nouv.length) filtres.liste = 'nouvelles';
+    arrivees = arrivees.filter((id) => !etatOffre(id));
+    liste = [...new Set([...liste, ...arrivees])];
+    D.idsConnus = ids; D.passeVue = META.genere; aEnregistrer = true;
+    if (arrivees.length) filtres.liste = 'nouvelles';
   }
-  NOUVELLES = new Set(D.idsNouveaux || []);
+  if (aEnregistrer) { D.idsNouveaux = liste; enregistrerAppareil(); }
+  NOUVELLES = new Set(liste);
 }
 function toutesOffres() {
   const c = S.zone;
@@ -669,7 +675,7 @@ function vueDev() {
         <div><b>${OFFRES.length}</b><span>dans le fichier</span></div>
         <div><b>${zone.length}</b><span>dans le cercle (${S.zone.rayon} km)</span></div>
         <div><b>${zone.filter((o) => o.score < 0).length}</b><span>masquées par les règles</span></div>
-        <div><b>${NOUVELLES.size}</b><span>nouvelles au dernier passage</span></div>
+        <div><b>${NOUVELLES.size}</b><span>nouvelles pas encore triées</span></div>
         <div><b>${Object.values(S.offres).filter((x) => x.etat === 'gardee').length}</b><span>gardées</span></div>
         <div><b>${Object.values(S.offres).filter((x) => x.etat === 'ecartee').length}</b><span>écartées</span></div>
       </div>
