@@ -106,11 +106,20 @@ const MOTS_VIDES = new Set(['de', 'des', 'du', 'la', 'le', 'les', 'en', 'et', 'a
 const motsSignificatifs = (expr) => norm(expr).split(' ').filter((m) => m.length > 2 && !MOTS_VIDES.has(m));
 // Racine d'un mot (masculin/féminin, singulier/pluriel) : « assistante » et « assistant » -> « assista »
 const racine = (m) => (m.length > 5 ? m.slice(0, Math.max(5, m.length - 2)) : m);
-const contientMots = (texte, mots) => { const t = ' ' + norm(texte) + ' '; return mots.every((m) => t.includes(' ' + racine(m))); };
+// Racines acceptées : « coordinatrice » retrouve aussi « coordinateur », « vendeuse » « vendeur », et inversement
+const racines = (m) => {
+  const autres = [m];
+  if (/trices?$/.test(m)) autres.push(m.replace(/trices?$/, 'teur'));
+  else if (/teurs?$/.test(m)) autres.push(m.replace(/teurs?$/, 'trice'));
+  else if (/euses?$/.test(m)) autres.push(m.replace(/euses?$/, 'eur'));
+  else if (/eurs?$/.test(m)) autres.push(m.replace(/eurs?$/, 'euse'));
+  return [...new Set(autres.map(racine))];
+};
+const contientMots = (texte, mots) => { const t = ' ' + norm(texte) + ' '; return mots.every((m) => racines(m).some((r) => t.includes(' ' + r))); };
 function contientSuite(texte, mots) {
   const t = norm(texte).split(' ').filter((m) => m.length > 2 && !MOTS_VIDES.has(m));
-  const r = mots.map(racine);
-  for (let i = 0; i + r.length <= t.length; i++) if (r.every((x, k) => t[i + k].startsWith(x))) return true;
+  const r = mots.map(racines);
+  for (let i = 0; i + r.length <= t.length; i++) if (r.every((x, k) => x.some((y) => t[i + k].startsWith(y)))) return true;
   return false;
 }
 async function eures() {

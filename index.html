@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma recherche d'emploi</title>
 <meta name="theme-color" content="#1B2540">
-<meta name="version-appli" content="20261210-060755">
+<meta name="version-appli" content="20261210-061857">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -539,6 +539,22 @@ function estExclue(o) {
   if (sites.length && sourcesOffre(o).every((x) => sites.includes(x.site))) return true;
   return false;
 }
+// Un métier est retrouvé si chacun de ses mots importants est présent, au masculin ou au féminin
+// (« coordinatrice pédagogique » retrouve « Coordinateur pédagogique H/F »).
+const MOTS_VIDES_METIER = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'au', 'aux', 'pour', 'un', 'une', 'd', 'l', 'a']);
+const racineMot = (m) => (m.length > 5 ? m.slice(0, Math.max(5, m.length - 2)) : m);
+function racinesMot(m) {
+  const l = [m];
+  if (/trices?$/.test(m)) l.push(m.replace(/trices?$/, 'teur')); else if (/teurs?$/.test(m)) l.push(m.replace(/teurs?$/, 'trice'));
+  else if (/euses?$/.test(m)) l.push(m.replace(/euses?$/, 'eur')); else if (/eurs?$/.test(m)) l.push(m.replace(/eurs?$/, 'euse'));
+  return [...new Set(l.map(racineMot))];
+}
+function contientMetier(texteNorm, expr) {
+  const mots = norm(expr).split(/[^a-z0-9]+/).filter((m) => m.length > 1 && !MOTS_VIDES_METIER.has(m));
+  if (!mots.length) return false;
+  const t = ' ' + texteNorm.replace(/[^a-z0-9]+/g, ' ') + ' ';
+  return mots.every((m) => racinesMot(m).some((r) => t.includes(' ' + r)));
+}
 function scorer(o) {
   const t = norm(o.intitule + ' ' + (o.metier || '')), d = norm(o.description);
   // Métiers du profil + métiers suivis par le robot (config.json), pour que leurs annonces soient bien classées
@@ -548,7 +564,7 @@ function scorer(o) {
   let s = 40;
   if (mc.length) {
     let hT = 0, hD = 0;
-    for (const m of mc) { if (t.includes(m)) hT++; else if (d.includes(m)) hD++; }
+    for (const m of mc) { if (contientMetier(t, m)) hT++; else if (d.includes(m)) hD++; }
     s += Math.min(35, hT * 25) + Math.min(10, hD * 5);
     if (!hT && !hD) s -= 20;
   } else s += 10;
