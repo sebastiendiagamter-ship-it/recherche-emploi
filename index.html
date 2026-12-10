@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma recherche d'emploi</title>
 <meta name="theme-color" content="#1B2540">
-<meta name="version-appli" content="20261210-061857">
+<meta name="version-appli" content="20261210-062227">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1625,10 +1625,12 @@ async function majConfigDepot(mots) {
   let f;
   try { f = await gh(`/repos/${r}/contents/config.json`); } catch (e) { throw new Error(/40[34]/.test(e.message) ? 'le jeton GitHub n’a pas accès au dépôt (droit « public_repo »)' : e.message); }
   const cfg = JSON.parse(new TextDecoder().decode(deb64(f.content.replace(/\s/g, ''))));
-  cfg.motsCles = mots;
+  // On ajoute les métiers de l'étude du CV à ceux déjà cherchés, sans rien retirer
+  const avant = (cfg.motsCles || []).filter(Boolean);
+  cfg.motsCles = [...avant, ...mots.filter((m) => !avant.some((x) => norm(x) === norm(m)))];
   const txt = JSON.stringify(cfg, null, 2) + '\n';
   try {
-    await gh(`/repos/${r}/contents/config.json`, { method: 'PUT', body: JSON.stringify({ message: 'Métiers recherchés mis à jour depuis l’appli (étude du CV)', content: b64(new TextEncoder().encode(txt)), sha: f.sha }) });
+    await gh(`/repos/${r}/contents/config.json`, { method: 'PUT', body: JSON.stringify({ message: 'Métiers ajoutés depuis l’appli (étude du CV)', content: b64(new TextEncoder().encode(txt)), sha: f.sha }) });
   } catch (e) { throw new Error(/40[34]/.test(e.message) ? 'le jeton GitHub n’a pas le droit d’écrire dans le dépôt (« public_repo »)' : e.message); }
   try { await gh(`/repos/${r}/actions/workflows/offres.yml/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main' }) }); return true; } catch { return false; }
 }
@@ -1637,15 +1639,18 @@ async function utiliserMetiers(bouton) {
   const choisis = a.metiers.filter((m) => m.choisi);
   if (!choisis.length) return toast('Coche au moins un métier.');
   const mots = [...new Set(choisis.flatMap((m) => m.motsCles).map((s) => s.trim().toLowerCase()).filter(Boolean))];
-  S.profil.motsCles = mots.join(', ');
+  // Ajoutés aux métiers déjà choisis, jamais à leur place
+  const dejaLa = S.profil.motsCles.split(',').map((x) => x.trim()).filter(Boolean);
+  const ajoutes = mots.filter((m) => !dejaLa.some((x) => norm(x) === norm(m)));
+  S.profil.motsCles = [...dejaLa, ...ajoutes].join(', ');
   if (a.exclure?.length) {
     const actuels = S.profil.exclure.split(',').map((s) => s.trim()).filter(Boolean);
     S.profil.exclure = [...new Set([...actuels, ...a.exclure.map((s) => String(s).trim().toLowerCase())])].join(', ');
   }
   enregistrer({ reglages: true });
-  let msg = `Recherche réglée sur ${choisis.length} métier${choisis.length > 1 ? 's' : ''} : les offres sont maintenant classées selon ton profil.`;
+  let msg = ajoutes.length ? `${ajoutes.length} métier${ajoutes.length > 1 ? 's' : ''} ajouté${ajoutes.length > 1 ? 's' : ''} à ta recherche (les autres sont conservés).` : 'Ces métiers étaient déjà dans ta recherche.';
   if (!OFFRES.length) {
-    msg = `Recherche réglée sur ${choisis.length} métier${choisis.length > 1 ? 's' : ''}. Les boutons Indeed de l'onglet Offres cherchent maintenant ces métiers autour de chez toi.`;
+    msg += ` Les boutons Indeed de l'onglet Offres cherchent aussi ces métiers autour de chez toi.`;
   } else if (D.ghJeton) {
     const txt = bouton.innerHTML; bouton.disabled = true; bouton.innerHTML = '<span class="spin"></span> Mise à jour de la recherche…';
     try {
