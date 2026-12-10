@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-10T07:17:22.695Z",
+ "genere": "2026-12-10T09:14:15.591Z",
  "source": "La Bonne Boîte – France Travail",
  "metiers": [
   "responsable recouvrement",
@@ -18375,6 +18375,7 @@
    "fort": false,
    "metiers": [
     "chargée de mission qualité",
+    "responsable de scolarité",
     "responsable état civil"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/55210872208136"
@@ -28845,26 +28846,6 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/42334912500090"
   },
   {
-   "id": "LBB52013304200017",
-   "siret": "52013304200017",
-   "nom": "AMD CABLAGE",
-   "enseigne": "",
-   "secteur": "Télécommunications filaires",
-   "effectif": "6 à 9 salariés",
-   "ville": "Marcheprime",
-   "codePostal": "33380",
-   "lat": 44.7104,
-   "lng": -0.818362,
-   "potentiel": 3.5392887381500002,
-   "fort": false,
-   "metiers": [
-    "coordinatrice d'agence",
-    "coordinatrice pédagogique",
-    "responsable de scolarité"
-   ],
-   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/52013304200017"
-  },
-  {
    "id": "LBB31789783300024",
    "siret": "31789783300024",
    "nom": "COMITE DEP EDUCA PHYSI GYMNAS VOLONT",
@@ -38830,7 +38811,8 @@
    "potentiel": 0.901030444,
    "fort": false,
    "metiers": [
-    "coordinatrice d'agence"
+    "coordinatrice d'agence",
+    "coordinatrice pédagogique"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/50393296400045"
   },
@@ -39203,6 +39185,24 @@
     "assistante d'administration"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/51427433100099"
+  },
+  {
+   "id": "LBB85480074501273",
+   "siret": "85480074501273",
+   "nom": "AXIMA CONCEPT",
+   "enseigne": "AXIMA CONTRACTING ACTIS SERVICES",
+   "secteur": "Construction d'autres bâtiments",
+   "effectif": "20 à 49 salariés",
+   "ville": "Mios",
+   "codePostal": "33380",
+   "lat": 44.6584,
+   "lng": -0.82977,
+   "potentiel": 0.7675684009,
+   "fort": false,
+   "metiers": [
+    "coordinatrice d'agence"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/85480074501273"
   },
   {
    "id": "LBB98001538200032",
