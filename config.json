@@ -67,7 +67,9 @@
       "psychiatre",
       "enfance"
     ],
-    "employeurs": [],
+    "employeurs": [
+      "vous avez un message"
+    ],
     "contrats": [],
     "tempsPartiel": false,
     "sites": []
