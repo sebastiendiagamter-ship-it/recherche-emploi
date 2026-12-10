@@ -76,7 +76,11 @@
       "serveur",
       "plongeur",
       "rechercher",
-      "conditions d'utilisation d'indeed"
+      "conditions d'utilisation d'indeed",
+      "&emsp",
+      "&#8203",
+      "afficher tous les emplois &emsp",
+      "&#8203"
     ],
     "employeurs": [
       "vous avez un message",
