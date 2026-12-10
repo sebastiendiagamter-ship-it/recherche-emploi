@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-09T18:31:47.564Z",
+ "genere": "2026-12-10T05:43:36.709Z",
  "source": "La Bonne Boîte – France Travail",
  "metiers": [
   "recouvrement",
@@ -1568,24 +1568,6 @@
     "gestionnaire administratif"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/21330162500017"
-  },
-  {
-   "id": "LBB48982762600040",
-   "siret": "48982762600040",
-   "nom": "RMS RECOUVREMENT",
-   "enseigne": "",
-   "secteur": "Activités des agences de recouvrement de factures et des sociétés d'information financière sur la clientèle",
-   "effectif": "3 à 5 salariés",
-   "ville": "Bègles",
-   "codePostal": "33130",
-   "lat": 44.8058,
-   "lng": -0.559288,
-   "potentiel": 46.45250908800001,
-   "fort": false,
-   "metiers": [
-    "recouvrement"
-   ],
-   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/48982762600040"
   },
   {
    "id": "LBB78190352100016",
@@ -16707,6 +16689,25 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/91515601200022"
   },
   {
+   "id": "LBB88534984500010",
+   "siret": "88534984500010",
+   "nom": "DE LATUDE JACQUES",
+   "enseigne": "",
+   "secteur": "Activités juridiques",
+   "effectif": "6 à 9 salariés",
+   "ville": "Bordeaux",
+   "codePostal": "33000",
+   "lat": 44.8461,
+   "lng": -0.576518,
+   "potentiel": 2.8593882604,
+   "fort": false,
+   "metiers": [
+    "recouvrement",
+    "gestionnaire comptable"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/88534984500010"
+  },
+  {
    "id": "LBB39515981700042",
    "siret": "39515981700042",
    "nom": "FORMSYSTEME KALAMAZOO",
@@ -18397,8 +18398,7 @@
    "potentiel": 2.1563255672,
    "fort": false,
    "metiers": [
-    "recouvrement",
-    "gestionnaire comptable"
+    "recouvrement"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/42151605500355"
   },
