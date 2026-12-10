@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-10T07:11:49.922Z",
+ "genere": "2026-12-10T07:29:49.248Z",
  "demo": false,
  "sources": [
   "EURES",
@@ -12,7 +12,8 @@
   "EURES": {
    "offres": 88,
    "detail": [
-    "152 recherches réussies"
+    "151 recherches réussies",
+    "1 recherche refusée par EURES (credit manager) : 1 annonces de la veille conservées"
    ]
   },
   "Choisir le Service Public": {
@@ -26,17 +27,17 @@
    "offres": 60,
    "dejaInterroge": true,
    "detail": [
-    "limite du jour atteinte ce matin : annonces conservées, nouvel essai demain matin"
+    "déjà interrogé aujourd’hui : annonces du passage précédent conservées (un seul passage Jooble par jour)"
    ]
   },
   "Alertes e-mail": {
-   "offres": 19,
+   "offres": 28,
    "detail": [
     "connexion imap.gmail.com réussie",
-    "3 e-mails reçus depuis le 2026-11-09",
+    "4 e-mails reçus depuis le 2026-11-09",
     "France Travail : 1 annonces",
     "Hellowork : 7 annonces",
-    "Indeed : 11 annonces"
+    "Indeed : 20 annonces"
    ]
   },
   "France Travail": {
@@ -48,9 +49,12 @@
   },
   "Texte complet": {
    "detail": [
-    "21 annonces à compléter : 7 déjà connues, 3 lues sur le site, 11 sans texte lisible",
-    "fr.indeed.com : erreur 403 (11)",
-    "hellowork.com : lue (3)"
+    "30 annonces à compléter : 4 déjà connues, 6 lues sur le site, 20 sans texte lisible",
+    "fr.indeed.com : erreur 403 (13)",
+    "hellowork.com : lue (6)",
+    "secure.indeed.com : erreur 403 (4)",
+    "match.indeed.com : erreur 403 (2)",
+    "support.indeed.com : erreur 403 (1)"
    ]
   },
   "Exclusions": {
@@ -150,8 +154,192 @@
   "chef de service administratif",
   "responsable france services"
  ],
- "nombre": 173,
+ "nombre": 181,
  "offres": [
+  {
+   "id": "ALSW5kZWVkbmUgY29ycmVzcG9uZCBwYXM",
+   "source": "Indeed (alerte e-mail)",
+   "intitule": "Ne correspond pas",
+   "description": "Annonce reçue par alerte e-mail Indeed le 10/12/2026.\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.",
+   "entreprise": "",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "",
+   "codePostal": "",
+   "lat": null,
+   "lng": null,
+   "zoneLarge": true,
+   "typeContrat": "",
+   "typeContratLibelle": "",
+   "dureeTravail": "",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-10T07:14:33.000Z",
+   "dateActualisation": "2026-12-10T07:14:33.000Z",
+   "url": "https://match.indeed.com/invitations/not-interested?tk=1k9fcrh4oilt5801&info=AAAAAUg9S4k7ardJdnBkKsIdOnXvqMC0ZnSaHKkJau1gmkS3eOgPK-gmeK40_2dmjLo4kYCSqTmYb-iQU_i0XTNx96v4jWEQSDhQxRFiALrK9wy8G6dUwD_u5uOqNGlUtc5EHEmy9Fe2DMlfu-uI3F6D25kO-Im9fik5qigFDgssjYUYzHMsJVjYAq7UmM4RXgaiGy8jIuEI"
+  },
+  {
+   "id": "ALSW5kZWVkc2FsYWlyZSBkZSBiYXNlIG1pbmltdW0",
+   "source": "Indeed (alerte e-mail)",
+   "intitule": "Salaire de base minimum",
+   "description": "Annonce reçue par alerte e-mail Indeed le 10/12/2026.\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.",
+   "entreprise": "",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "",
+   "codePostal": "",
+   "lat": null,
+   "lng": null,
+   "zoneLarge": true,
+   "typeContrat": "",
+   "typeContratLibelle": "",
+   "dureeTravail": "",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-10T07:14:33.000Z",
+   "dateActualisation": "2026-12-10T07:14:33.000Z",
+   "url": "https://secure.indeed.com/auth?continue=https%3A%2F%2Fprofile.indeed.com%2Fpreferences%3Ffrom%3Djobi2a_jobsourcer-fr-FR_email%26co%3DFR%26hl%3Dfr%26open%3Dpay&from=jobi2a_jobsourcer-fr-FR_email&co=FR&hl=fr&open=pay"
+  },
+  {
+   "id": "ALSW5kZWVkc3VzcGVuZHJlIGNlcyBlbWFpbHM",
+   "source": "Indeed (alerte e-mail)",
+   "intitule": "Suspendre ces emails",
+   "description": "Annonce reçue par alerte e-mail Indeed le 10/12/2026.\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.",
+   "entreprise": "",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "",
+   "codePostal": "",
+   "lat": null,
+   "lng": null,
+   "zoneLarge": true,
+   "typeContrat": "",
+   "typeContratLibelle": "",
+   "dureeTravail": "",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-10T07:14:33.000Z",
+   "dateActualisation": "2026-12-10T07:14:33.000Z",
+   "url": "https://match.indeed.com/invitations/pause?tk=1k9fcrh4oilt5801&info=AAAAAUg9S4k7ardJdnBkKsIdOnXvqMC0ZnSaHKkJau1gmkS3eOgPK-gmeK40_2dmjLo4kYCSqTmYb-iQU_i0XTNx96v4jWEQSDhQxRFiALrK9wy8G6dUwD_u5uOqNGlUtc5EHEmy9Fe2DMlfu-uI3F6D25kO-Im9fik5qigFDgssjYUYzHMsJVjYAq7UmM4RXgaiGy8jIuEI"
+  },
+  {
+   "id": "ALSW5kZWVkdGVtcHMgZGUgdHJhamV0",
+   "source": "Indeed (alerte e-mail)",
+   "intitule": "Temps de trajet",
+   "description": "Annonce reçue par alerte e-mail Indeed le 10/12/2026.\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.",
+   "entreprise": "",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "",
+   "codePostal": "",
+   "lat": null,
+   "lng": null,
+   "zoneLarge": true,
+   "typeContrat": "",
+   "typeContratLibelle": "",
+   "dureeTravail": "",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-10T07:14:33.000Z",
+   "dateActualisation": "2026-12-10T07:14:33.000Z",
+   "url": "https://secure.indeed.com/auth?continue=https%3A%2F%2Fprofile.indeed.com%2Fpreferences%3Ffrom%3Djobi2a_jobsourcer-fr-FR_email%26co%3DFR%26hl%3Dfr%26open%3Dcommute&from=jobi2a_jobsourcer-fr-FR_email&co=FR&hl=fr&open=commute"
+  },
+  {
+   "id": "ALSW5kZWVkY29sbGFib3JhdGV1ciBjb21wdGFibGUg",
+   "source": "Indeed (alerte e-mail)",
+   "intitule": "Collaborateur comptable et conseil H/F",
+   "description": "Annonce reçue par alerte e-mail Indeed le 10/12/2026.\nEmployeur : Geco\nSalaire : De 38 000 € à 44 000 € par an\nLieu : Langon (33)\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.",
+   "entreprise": "Geco",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "Langon",
+   "codePostal": "",
+   "lat": 44.5355,
+   "lng": -0.2422,
+   "zoneLarge": false,
+   "typeContrat": "",
+   "typeContratLibelle": "",
+   "dureeTravail": "",
+   "salaire": "De 38 000 € à 44 000 € par an",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-10T07:14:33.000Z",
+   "dateActualisation": "2026-12-10T07:14:33.000Z",
+   "url": "https://fr.indeed.com/pagead/clk?from=jobi2a_jobsourcer-fr-FR_email&mo=r&ad=-6NYlbfkN0A_NGqGN5gtrZZn6BQiO2mRcWweMktjvT8xnLs5xYoB9572NYYW6CLOA0PONt-PG79qfhNWlVyTuSAybKPLolUCBA_N-RFxyfF5veivY2zlCAiT1ve7iCGOVi7z43Jj-1dxn3MEqjtXnL_aRqHy3_FCCVZltjLZ6iPsAW4PoB_6PJyrFeIGXbfe1IL2c1rl7cd8LWhqb_L1LaFVjvdcT8lADBR80eHlzBLwwEucP1u1vNQpzMFtKCpy2IskQIMCENjr3XrHSFo3o0joBFV-CZlk-DOK34m1_ME6KIAX_b_5JtCR1eZaADQMdLExw9Dyuk0PmqBaWMkyllPr0kl_xREvqPI0FFgpsSwtW-61JmjA-OVRLKAvNH5jeJGV9DGgd9c0hZxFQfku5_VsuEMG6U8qX9uA3WYuooFDlGRoxzVzwr5Ye3EKIkLQpbKhbS0NgM3y8gUPTUrnRuYw52FZn11PeEPKmqpJlS07C2iJ73QP3C8M7CQB8hxOl2d2PFV5d6wWkD-iOaYQ0ZXrYxZ2UO856NXNJFA3ObwJlbmfWSumK7_DEZTYueEbjDLKDqq4e-eIXCLPZE6eYl6-2ocFWQ680mZtx_3ENc1ukBrZLp4QhaKbAkGnjeEle0CmsJmuQoi8QU-OADf2QNVYNVo1SgZLttDYXuH5deN7Zq2vvWNSASS_jtwoqVftzdgoHYq9luhxOBvdKmLZnXSAdqKakuzvCNDk0Ho05x_-2pFbg1kMEs8y5vl-mys1D7Ng8CXok4mn-m8_91zPKA%3D%3D&rm=2&xkcb=SoDt6_M2bvRh_ZylNB0BbzkdCdPP&jsa=3305&camk=UoKtGZLa3XLmlvHo33P6hg%3D%3D"
+  },
+  {
+   "id": "ALSW5kZWVkY2VudHJlIGQgYWlkZQ",
+   "source": "Indeed (alerte e-mail)",
+   "intitule": "Centre d'aide",
+   "description": "Annonce reçue par alerte e-mail Indeed le 10/12/2026.\nEmployeur : Indeed\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.",
+   "entreprise": "Indeed",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "",
+   "codePostal": "",
+   "lat": null,
+   "lng": null,
+   "zoneLarge": true,
+   "typeContrat": "",
+   "typeContratLibelle": "",
+   "dureeTravail": "",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-10T07:14:33.000Z",
+   "dateActualisation": "2026-12-10T07:14:33.000Z",
+   "url": "https://support.indeed.com/hc/fr?hl=fr"
+  },
+  {
+   "id": "ALSW5kZWVkY3YgaW5kZWVk",
+   "source": "Indeed (alerte e-mail)",
+   "intitule": "CV Indeed",
+   "description": "Annonce reçue par alerte e-mail Indeed le 10/12/2026.\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.",
+   "entreprise": "",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "",
+   "codePostal": "",
+   "lat": null,
+   "lng": null,
+   "zoneLarge": true,
+   "typeContrat": "",
+   "typeContratLibelle": "",
+   "dureeTravail": "",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-10T07:14:33.000Z",
+   "dateActualisation": "2026-12-10T07:14:33.000Z",
+   "url": "https://secure.indeed.com/auth?continue=https%3A%2F%2Fprofile.indeed.com%2F%3Ffrom%3Djobi2a_jobsourcer-fr-FR_email%26co%3DFR%26hl%3Dfr&from=jobi2a_jobsourcer-fr-FR_email&co=FR&hl=fr"
+  },
+  {
+   "id": "ALSW5kZWVkZXhwZXJpZW5jZSBwcm9mZXNzaW9ubmVs",
+   "source": "Indeed (alerte e-mail)",
+   "intitule": "Expérience professionnelle récente",
+   "description": "Annonce reçue par alerte e-mail Indeed le 10/12/2026.\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.",
+   "entreprise": "",
+   "entrepriseDescription": "",
+   "entrepriseUrl": "",
+   "lieu": "",
+   "codePostal": "",
+   "lat": null,
+   "lng": null,
+   "zoneLarge": true,
+   "typeContrat": "",
+   "typeContratLibelle": "",
+   "dureeTravail": "",
+   "salaire": "",
+   "experience": "",
+   "metier": "",
+   "dateCreation": "2026-12-10T07:14:33.000Z",
+   "dateActualisation": "2026-12-10T07:14:33.000Z",
+   "url": "https://secure.indeed.com/auth?continue=https%3A%2F%2Fprofile.indeed.com%2Fbuild%2Fexperience%3Ffrom%3Djobi2a_jobsourcer-fr-FR_email%26co%3DFR%26hl%3Dfr&from=jobi2a_jobsourcer-fr-FR_email&co=FR&hl=fr"
+  },
   {
    "id": "ALSGVsbG93b3JrZGVjcnlwdGFnZSBkIHVuIG1ldGll",
    "source": "Hellowork (alerte e-mail)",
@@ -1043,11 +1231,11 @@
    "entreprise": "GROUPEMENT D'EMPLOYEURS POUR L'INSERTION",
    "entrepriseDescription": "",
    "entrepriseUrl": "",
-   "lieu": "Gironde",
-   "codePostal": "",
-   "lat": null,
-   "lng": null,
-   "zoneLarge": true,
+   "lieu": "Pessac",
+   "codePostal": "33600",
+   "lat": 44.786,
+   "lng": -0.681,
+   "zoneLarge": false,
    "typeContrat": "CDI",
    "typeContratLibelle": "CDI",
    "dureeTravail": "Temps partiel",
@@ -1056,7 +1244,7 @@
    "metier": "",
    "dateCreation": "2026-12-07T12:33:13.000Z",
    "dateActualisation": "2026-12-07T12:33:15.000Z",
-   "url": "https://europa.eu/eures/portal/jv-se/jv-details/MjE3SkJGUSA5?lang=fr",
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/217JBFQ",
    "employeurSuivi": "Groupement d'employeurs"
   },
   {
@@ -1521,7 +1709,7 @@
    "metier": "",
    "dateCreation": "2026-12-04T01:32:27.000Z",
    "dateActualisation": "2026-12-10T01:31:37.000Z",
-   "url": "https://europa.eu/eures/portal/jv-se/jv-details/OTQ2OTY4NyA5?lang=fr"
+   "url": "https://candidat.francetravail.fr/offres/recherche/detail/9469687"
   },
   {
    "id": "EUOTQ2NTE3MyA5",
