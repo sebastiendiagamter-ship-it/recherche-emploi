@@ -51,16 +51,14 @@
   },
   "exclusions": {
     "mots": [
-      "financier",
-      "comptabilite",
-      "gestionnaire comptable",
-      "comptable",
-      "freelance",
-      "controleur de gestion"
+      "stage",
+      "stagiaire",
+      "alternance",
+      "apprentissage",
+      "contrat de professionnalisation",
+      "\"questions et contacts\""
     ],
-    "employeurs": [
-      "le paradis de bazas"
-    ],
+    "employeurs": [],
     "contrats": [],
     "tempsPartiel": false,
     "sites": []
