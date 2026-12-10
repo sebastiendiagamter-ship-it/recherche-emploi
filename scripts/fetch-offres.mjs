@@ -16,7 +16,12 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const sansHtml = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+\n/g, '\n').trim();
+// Entités HTML courantes (é, è, espaces spéciaux…) : « g&eacute;rer » -> « gérer »
+const ENTITES = { nbsp: ' ', emsp: ' ', ensp: ' ', thinsp: ' ', amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à', acirc: 'â', ccedil: 'ç', ocirc: 'ô', ucirc: 'û', ugrave: 'ù', icirc: 'î', iuml: 'ï', euml: 'ë', rsquo: '’', lsquo: '‘', laquo: '«', raquo: '»', hellip: '…', ndash: '–', mdash: '—', euro: '€', Eacute: 'É' };
+const decoderEntites = (s) => String(s || '')
+  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&([a-z]+);/gi, (m, n) => ENTITES[n] ?? m).replace(/[\u200b\u200c\u200d\ufeff]/g, '');
+const sansHtml = (s) => decoderEntites(String(s || '').replace(/<[^>]*>/g, '')).replace(/\s+\n/g, '\n').trim();
 // HTML -> texte en gardant paragraphes et listes
 const htmlVersTexte = (s) => sansHtml(String(s || '')
   .replace(/<\s*br\s*\/?>/gi, '\n')
@@ -128,6 +133,7 @@ async function eures() {
   const limite = Date.now() - joursMax * 864e5;
   const enTete = { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'recherche-emploi-perso (usage personnel, 1 passage par jour)' };
   const gardees = new Map();
+  const echecsEures = []; let reussitesEures = 0, dernierRefusEures = null;
   const recherches = [...motsCles.map((expr) => ({ expr })), ...employeurs.map((nom) => ({ expr: nom, employeur: nom }))];
   for (const { expr, employeur } of recherches) {
     const mots = motsSignificatifs(expr);
@@ -139,9 +145,17 @@ async function eures() {
         educationAndQualificationLevelCodes: [], positionOfferingCodes: [], locationCodes: [eu.region], euresFlagCodes: [], otherBenefitsCodes: [],
         requiredLanguages: [], minNumberPost: null, sessionId: 'recherche-emploi-' + Date.now(),
       };
-      const r = await fetch('https://europa.eu/eures/api/jv-searchengine/public/jv-search/search', { method: 'POST', headers: enTete, body: JSON.stringify(corps) });
-      if (!r.ok) throw new Error(`EURES ${r.status} : ${(await r.text()).slice(0, 200)}`);
-      const j = await r.json();
+      // Une recherche refusée (EURES est parfois indisponible quelques secondes) : nouvel essai, puis on passe à la suivante
+      let j = null;
+      for (let essai = 1; essai <= 3 && !j; essai++) {
+        try {
+          const r = await fetch('https://europa.eu/eures/api/jv-searchengine/public/jv-search/search', { method: 'POST', headers: enTete, body: JSON.stringify(corps) });
+          if (!r.ok) throw new Error(`EURES ${r.status} : ${(await r.text()).slice(0, 200)}`);
+          j = await r.json();
+        } catch (err) { dernierRefusEures = err; if (essai < 3) await sleep(4000 * essai); }
+      }
+      if (!j) { echecsEures.push(expr); break; }
+      reussitesEures++;
       const lot = j.jvs || [];
       let recentes = 0;
       for (const x of lot) {
@@ -182,6 +196,16 @@ async function eures() {
     const o = await depuisEures(brut, detail);
     if (employeur || employeurs.find((n) => estEmployeur(n, o.entreprise))) o.employeurSuivi = employeur || employeurs.find((n) => estEmployeur(n, o.entreprise));
     out.push(o);
+  }
+  // Toutes les recherches refusées : panne (les annonces de la veille seront reprises)
+  if (!reussitesEures && dernierRefusEures) throw dernierRefusEures;
+  diag.EURES = [`${reussitesEures} recherches réussies`];
+  if (echecsEures.length) {
+    // Quelques recherches refusées : on complète avec les annonces EURES de la veille
+    const deja = new Set(out.map((o) => o.id));
+    const reprises = reprendreDeLaVeille('EURES').filter((o) => !deja.has(o.id));
+    out.push(...reprises);
+    diag.EURES.push(`${echecsEures.length} recherche${echecsEures.length > 1 ? 's' : ''} refusée${echecsEures.length > 1 ? 's' : ''} par EURES (${echecsEures.slice(0, 5).join(', ')}${echecsEures.length > 5 ? '…' : ''}) : ${reprises.length} annonces de la veille conservées`);
   }
   return out;
 }
@@ -442,11 +466,21 @@ async function servicePublicFichier() {
 
 /* ================= JOOBLE (agrégateur, clé gratuite : secret JOOBLE_CLE) ================= */
 const diag = {};
+let joobleDejaInterroge = false;
 async function jooble() {
   const cle = process.env.JOOBLE_CLE;
   if (!cle) { console.log('Jooble : clé absente (secret JOOBLE_CLE), source ignorée.'); diag.Jooble = 'clé absente'; return []; }
   diag.Jooble = [];
   if (!motsCles.length) return [];
+  // La clé Jooble a une limite de demandes par jour : un seul passage complet par jour (celui du matin).
+  // Les passages suivants du même jour reprennent ses annonces.
+  const avant = fichierPrecedent.etat?.Jooble;
+  if (fichierPrecedent.genere && jourParis(fichierPrecedent.genere) === jourParis(Date.now()) && avant && (avant.offres > 0 || avant.dejaInterroge || / 429 /.test(avant.erreur || ''))) {
+    const reprises = reprendreDeLaVeille('Jooble');
+    diag.Jooble = [/ 429 /.test(avant.erreur || '') ? 'limite du jour atteinte ce matin : annonces conservées, nouvel essai demain matin' : 'déjà interrogé aujourd’hui : annonces du passage précédent conservées (un seul passage Jooble par jour)'];
+    joobleDejaInterroge = true;
+    return reprises;
+  }
   const jb = { lieu: 'Léognan', rayonKm: '26', pages: 2, ...(config.jooble || {}) };
   const depuis = new Date(Date.now() - joursMax * 864e5).toISOString().slice(0, 10);
   // Jooble a un site par pays : la clé est en général rattachée à fr.jooble.org.
@@ -569,6 +603,8 @@ const SITES_ALERTES = [
   ['emploi-territorial', 'Emploi territorial'], ['jobteaser', 'JobTeaser'], ['monster', 'Monster'], ['meteojob', 'Meteojob'], ['cadremploi', 'Cadremploi'],
   ['mobmi.interieur', 'Ministère de l’Intérieur (MobMI)'],
 ];
+// Liens des e-mails d'alerte qui ne sont pas des annonces (réglages, appli, articles de la newsletter…)
+const PAS_UNE_ANNONCE = /pr[ée]f[ée]rences|d[ée]sabonner|d[ée]sinscri|mes alertes|g[ée]rer|conditions d|google play|app ?store|questions et contacts|aide et contact|vous avez un message|rechercher|derniers jours|depuis hier|afficher tous|tous les emplois|t[ée]l[ée]charge|recruteur veut|c'est fou|^non ?\?|\?$|\s:\s/i;
 const LIBELLES_A_IGNORER = /^(voir|postuler|consulter|d[ée]couvrir|se d[ée]sabonner|d[ée]sabonnement|g[ée]rer|modifier|param[eè]tres|afficher|plus d|toutes les|mon compte|connexion|t[ée]l[ée]charger|confidentialit|aide|contact|cliquez|ici$|en savoir|apply|view|see all|unsubscribe|manage)/i;
 // Les alertes passent par des liens de suivi propres au destinataire : on suit la redirection
 // pour ne garder que l'adresse de l'annonce (data/offres.json est public), sans paramètres de suivi.
@@ -638,6 +674,7 @@ async function alertesEmail() {
         const lien = m[1].replace(/&amp;/g, '&');
         const libelle = sansHtml(m[2]).replace(/\s+/g, ' ').trim();
         if (libelle.length < 6 || libelle.length > 140 || LIBELLES_A_IGNORER.test(libelle) || !/^https?:/.test(lien)) continue;
+        if (PAS_UNE_ANNONCE.test(libelle)) continue;
         if (/^[\w.-]+\.[a-z]{2,4}$/i.test(libelle) || /espace personnel|formulaire|connect|mot de passe|politique|mentions l|cgu|cookies|cliquez|abonnement|newsletter/i.test(libelle)) continue;
         if (/unsubscribe|desabonn|preferences|privacy|confidential|mailto:/i.test(lien)) continue;
         const cle = norm(libelle);
@@ -822,10 +859,17 @@ try { await laBonneBoite(); } catch (e) { console.warn('La Bonne Boîte ignorée
 const offres = [];
 const sources = [];
 // Fichier de la veille : sert à garder les annonces d'une source en panne et à réutiliser les textes complets
-let precedent = [];
-try { precedent = JSON.parse(await readFile(new URL('../data/offres.json', import.meta.url), 'utf8')).offres || []; } catch {}
+let precedent = [], fichierPrecedent = {};
+try { fichierPrecedent = JSON.parse(await readFile(new URL('../data/offres.json', import.meta.url), 'utf8')); precedent = fichierPrecedent.offres || []; } catch {}
 const deLaSource = (nom, o) => [o.source, ...(o.autresSources || []).map((x) => x.source)].some((s) =>
   nom === 'Alertes e-mail' ? /alerte e-mail/.test(s || '') : String(s || '').startsWith(nom));
+// Annonces d'une source dans le fichier de la veille (encore récentes), sans les fusions de doublons
+function reprendreDeLaVeille(nom) {
+  const limite = Date.now() - joursMax * 864e5;
+  return precedent.filter((o) => deLaSource(nom, o) && new Date(o.dateCreation || 0).getTime() >= limite)
+    .map(({ autresIds, autresSources, ...o }) => (autresSources || []).find((x) => deLaSource(nom, x)) && !deLaSource(nom, { source: o.source }) ? null : o).filter(Boolean);
+}
+const jourParis = (d) => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
 // Rapport par source, écrit dans data/offres.json (le journal de GitHub n'est pas toujours lisible).
 const etat = {};
 const masquer = (t) => [process.env.JOOBLE_CLE, process.env.ALERTES_MOT_DE_PASSE, process.env.FT_CLIENT_SECRET]
@@ -834,13 +878,11 @@ for (const [nom, fn] of [['EURES', eures], ['Choisir le Service Public', service
   try {
     const l = await fn();
     if (l.length) { offres.push(...l); sources.push(nom); }
-    etat[nom] = { offres: l.length, ...(diag[nom] ? { detail: diag[nom] } : {}) };
+    etat[nom] = { offres: l.length, ...(nom === 'Jooble' && joobleDejaInterroge ? { dejaInterroge: true } : {}), ...(diag[nom] ? { detail: diag[nom] } : {}) };
   } catch (e) {
     console.warn(`${nom} ignoré : ${masquer(e.message)}`);
     // Source en panne : on garde ses annonces de la veille plutôt que de les faire disparaître
-    const limite = Date.now() - joursMax * 864e5;
-    const gardees = precedent.filter((o) => deLaSource(nom, o) && new Date(o.dateCreation || 0).getTime() >= limite)
-      .map(({ autresIds, autresSources, ...o }) => (autresSources || []).find((x) => deLaSource(nom, x)) && !deLaSource(nom, { source: o.source }) ? null : o).filter(Boolean);
+    const gardees = reprendreDeLaVeille(nom);
     if (gardees.length) { offres.push(...gardees); sources.push(nom); }
     etat[nom] = { erreur: masquer(e.message).slice(0, 300), repris: gardees.length, ...(diag[nom] ? { detail: diag[nom] } : {}) };
   }

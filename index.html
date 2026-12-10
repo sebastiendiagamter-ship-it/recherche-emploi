@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma recherche d'emploi</title>
 <meta name="theme-color" content="#1B2540">
-<meta name="version-appli" content="20261210-062227">
+<meta name="version-appli" content="20261210-063123">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -96,6 +96,13 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 .cases-mots .mot:has(input:checked) .sous{color:#C9CEDC}
 .dev-src{border-top:1px solid #EEF0F5;padding:8px 0}
 .dev-src summary{cursor:pointer;font-size:14.5px}
+details.repliable>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px}
+details.repliable>summary::-webkit-details-marker{display:none}
+details.repliable>summary h2{margin:0}
+details.repliable[open]>summary{margin-bottom:12px}
+details.repliable .compte{font-size:13px;font-weight:600;color:var(--muted);margin-left:8px}
+details.repliable .chevron{width:10px;height:10px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);transition:transform .2s;flex:none;margin-right:4px}
+details.repliable[open] .chevron{transform:rotate(-135deg)}
 .dev-pre{background:#F6F7FA;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;margin:8px 0 0;max-height:320px;overflow:auto}
 .dev-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .dev-grille div{background:#F6F7FA;border-radius:10px;padding:10px 12px}
@@ -1137,10 +1144,12 @@ function carteExclusionsHTML() {
     ...(p.exclPartiel ? [puce('partiel', '1', 'Temps partiel')] : []),
     ...(p.exclSites || []).map((st) => puce('site', st, `Site : ${st}`)),
   ];
-  return `<div class="carte" id="carteExclusions"><h2>Ce que je ne veux plus voir</h2>
+  // Repliée par défaut ; l'état (ouverte ou non) est retenu sur l'appareil
+  return `<details class="carte repliable" id="carteExclusions" ${D.exclusionsOuvertes ? 'open' : ''}>
+      <summary><h2>Ce que je ne veux plus voir <span class="compte">${l.length} règle${l.length > 1 ? 's' : ''}</span></h2><span class="chevron" aria-hidden="true"></span></summary>
       <p class="note" style="margin-top:0">Règles ajoutées en écartant des annonces. Ces annonces ne sont plus affichées ni récupérées par le robot. Appuie sur ✕ pour retirer une règle.</p>
       <div class="tags">${l.join('') || '<span class="note">Aucune règle pour l’instant.</span>'}</div>
-    </div>`;
+    </details>`;
 }
 
 /* ----- Ajout manuel ----- */
@@ -1716,6 +1725,15 @@ function vueBilan() {
 
 /* ================= RÉGLAGES ================= */
 // Rapport du robot du matin (data/offres.json → etat) : dernier passage de chaque source
+// Message d'erreur d'une source en français courant (le détail technique reste dans l'onglet Dév.)
+function erreurLisible(m) {
+  const t = String(m || '');
+  if (/Daily request limit|429/.test(t)) return 'limite de demandes du jour atteinte, nouvel essai demain matin';
+  if (/RESOURCE_UNAVAILABLE|\b5\d\d\b|indisponible|ETIMEDOUT|ECONNRESET|fetch failed/i.test(t)) return 'service momentanément indisponible';
+  if (/jeton refusé|habilit/i.test(t)) return 'accès non autorisé par France Travail (sans gravité)';
+  if (/40[13]/.test(t)) return 'accès refusé par le site';
+  return t.length > 90 ? t.slice(0, 87) + '…' : t;
+}
 function carteSourcesHTML() {
   if (!META?.genere) return '';
   const quand = `${ilya(META.genere)} (${fmtDateHeure(META.genere)})`;
@@ -1726,7 +1744,8 @@ function carteSourcesHTML() {
     if (!e) return '';
     const det = Array.isArray(e.detail) ? e.detail : e.detail ? [e.detail] : [];
     let txt;
-    if (e.erreur) txt = `⚠️ ${e.erreur}`;
+    if (e.erreur) txt = `⚠️ ${erreurLisible(e.erreur)}${e.repris ? ` · ${e.repris} annonce${e.repris > 1 ? 's' : ''} du passage précédent conservée${e.repris > 1 ? 's' : ''}` : ''}`;
+    else if (e.dejaInterroge) txt = `${e.offres} annonce${e.offres > 1 ? 's' : ''} · ${/limite/.test(det[0] || '') ? 'limite du jour atteinte, nouvel essai demain matin' : 'interrogé une fois par jour, au passage du matin'}`;
     else if (nom === 'Alertes e-mail') {
       if (det[0] === 'boîte non configurée') txt = 'boîte non configurée';
       else {
@@ -1736,7 +1755,11 @@ function carteSourcesHTML() {
         if (inc) txt += ` · ${inc}`;
       }
     } else if (det[0] === 'clé absente') txt = 'clé absente';
-    else txt = `${e.offres} annonce${e.offres > 1 ? 's' : ''}`;
+    else {
+      txt = `${e.offres} annonce${e.offres > 1 ? 's' : ''}`;
+      const refus = det.find((x) => /refusée/.test(x));
+      if (refus) txt += ' · quelques recherches momentanément refusées, annonces précédentes conservées';
+    }
     return `<li><b>${esc(libelles[nom] || nom)}</b> : ${esc(txt)}</li>`;
   };
   const lignes = Object.keys(libelles).map(ligne).join('');
@@ -2049,6 +2072,8 @@ function fermer() {
 }
 $('#voile').addEventListener('click', (e) => { if (e.target.id === 'voile') fermer(); });
 // Les appuis rapides sur un élément « secret » ne doivent pas sélectionner de texte (double ou triple clic).
+// Carte repliable : on retient si elle est ouverte
+document.addEventListener('toggle', (e) => { if (e.target.id === 'carteExclusions') { D.exclusionsOuvertes = e.target.open; enregistrerAppareil(); } }, true);
 document.addEventListener('mousedown', (e) => { if (e.detail > 1 && e.target.closest('.secret')) e.preventDefault(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#voile').classList.contains('ouvert')) fermer(); });
 
