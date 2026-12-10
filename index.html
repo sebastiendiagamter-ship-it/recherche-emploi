@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma recherche d'emploi</title>
 <meta name="theme-color" content="#1B2540">
-<meta name="version-appli" content="20261210-063123">
+<meta name="version-appli" content="20261210-063430">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -96,13 +96,12 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 .cases-mots .mot:has(input:checked) .sous{color:#C9CEDC}
 .dev-src{border-top:1px solid #EEF0F5;padding:8px 0}
 .dev-src summary{cursor:pointer;font-size:14.5px}
-details.repliable>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px}
-details.repliable>summary::-webkit-details-marker{display:none}
-details.repliable>summary h2{margin:0}
-details.repliable[open]>summary{margin-bottom:12px}
-details.repliable .compte{font-size:13px;font-weight:600;color:var(--muted);margin-left:8px}
-details.repliable .chevron{width:10px;height:10px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);transition:transform .2s;flex:none;margin-right:4px}
-details.repliable[open] .chevron{transform:rotate(-135deg)}
+.carte>h2.titre-repliable{cursor:pointer;display:flex;align-items:center;gap:10px;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.carte>h2.titre-repliable .chevron{margin-left:auto;width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(-135deg);transition:transform .2s;flex:none;margin-right:4px;margin-top:4px}
+.carte.repliee>h2.titre-repliable .chevron{transform:rotate(45deg);margin-top:-4px}
+.carte.repliee>:not(h2){display:none!important}
+.carte.repliee>h2{margin-bottom:0}
+.carte .compte{font-size:13px;font-weight:600;color:var(--muted)}
 .dev-pre{background:#F6F7FA;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;margin:8px 0 0;max-height:320px;overflow:auto}
 .dev-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .dev-grille div{background:#F6F7FA;border-radius:10px;padding:10px 12px}
@@ -1144,12 +1143,10 @@ function carteExclusionsHTML() {
     ...(p.exclPartiel ? [puce('partiel', '1', 'Temps partiel')] : []),
     ...(p.exclSites || []).map((st) => puce('site', st, `Site : ${st}`)),
   ];
-  // Repliée par défaut ; l'état (ouverte ou non) est retenu sur l'appareil
-  return `<details class="carte repliable" id="carteExclusions" ${D.exclusionsOuvertes ? 'open' : ''}>
-      <summary><h2>Ce que je ne veux plus voir <span class="compte">${l.length} règle${l.length > 1 ? 's' : ''}</span></h2><span class="chevron" aria-hidden="true"></span></summary>
+  return `<div class="carte" id="carteExclusions"><h2>Ce que je ne veux plus voir <span class="compte">${l.length} règle${l.length > 1 ? 's' : ''}</span></h2>
       <p class="note" style="margin-top:0">Règles ajoutées en écartant des annonces. Ces annonces ne sont plus affichées ni récupérées par le robot. Appuie sur ✕ pour retirer une règle.</p>
       <div class="tags">${l.join('') || '<span class="note">Aucune règle pour l’instant.</span>'}</div>
-    </details>`;
+    </div>`;
 }
 
 /* ----- Ajout manuel ----- */
@@ -2072,8 +2069,6 @@ function fermer() {
 }
 $('#voile').addEventListener('click', (e) => { if (e.target.id === 'voile') fermer(); });
 // Les appuis rapides sur un élément « secret » ne doivent pas sélectionner de texte (double ou triple clic).
-// Carte repliable : on retient si elle est ouverte
-document.addEventListener('toggle', (e) => { if (e.target.id === 'carteExclusions') { D.exclusionsOuvertes = e.target.open; enregistrerAppareil(); } }, true);
 document.addEventListener('mousedown', (e) => { if (e.detail > 1 && e.target.closest('.secret')) e.preventDefault(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#voile').classList.contains('ouvert')) fermer(); });
 
@@ -2128,6 +2123,34 @@ document.addEventListener('click', (e) => {
     case 'importer': $('#fichierImport').click(); break;
   }
 });
+
+/* ================= CARTES REPLIABLES ================= */
+// Toute carte qui commence par un titre <h2> se replie en touchant son titre. L'état est retenu sur l'appareil.
+const REPLIEES_PAR_DEFAUT = new Set(['carteExclusions']);
+function cleCarte(c) { const h = c.firstElementChild; return c.id || norm([...h.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ')).replace(/\s+/g, ' ').trim().slice(0, 50); }
+function preparerCartes() {
+  for (const c of document.querySelectorAll('#vue .carte')) {
+    const h = c.firstElementChild;
+    if (!h || h.tagName !== 'H2' || h.classList.contains('titre-repliable')) continue;
+    h.classList.add('titre-repliable'); h.setAttribute('role', 'button'); h.tabIndex = 0;
+    h.insertAdjacentHTML('beforeend', '<span class="chevron" aria-hidden="true"></span>');
+    const cle = cleCarte(c);
+    const r = D.cartesRepliees?.[cle];
+    c.classList.toggle('repliee', r ?? REPLIEES_PAR_DEFAUT.has(cle));
+  }
+}
+function basculerCarte(h) {
+  const c = h.parentElement, cle = cleCarte(c);
+  const repliee = c.classList.toggle('repliee');
+  D.cartesRepliees = { ...(D.cartesRepliees || {}), [cle]: repliee }; enregistrerAppareil();
+  if (!repliee) c.querySelectorAll('.leaflet-container').forEach(() => { try { carteZone?.invalidateSize(); carteOffres?.invalidateSize(); } catch { /* carte absente */ } });
+}
+new MutationObserver(() => preparerCartes()).observe($('#vue'), { childList: true, subtree: true });
+document.addEventListener('click', (e) => {
+  const h = e.target.closest('h2.titre-repliable');
+  if (h && !e.target.closest('button, a, input, select, label')) basculerCarte(h);
+});
+document.addEventListener('keydown', (e) => { const h = e.target.closest?.('h2.titre-repliable'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); basculerCarte(h); } });
 
 /* ================= MISE À JOUR DE L’APPLI ================= */
 // La version est inscrite dans <meta name="version-appli"> à chaque publication de index.html.
