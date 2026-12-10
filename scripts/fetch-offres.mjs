@@ -637,23 +637,30 @@ async function alertesEmail() {
         const i = lignesTexte.findIndex((x) => norm(x).includes(cle));
         const suite = i >= 0 ? lignesTexte.slice(i + 1, i + 4).filter((x) => !/^https?:|^\[|^\(http/.test(x)) : [];
         const etiquette = (re) => { const l = suite.find((x) => re.test(x)); return l ? l.replace(re, '').trim() : ''; };
-        const lieuBrut = etiquette(/^lieu( de travail)?\s*:\s*/i)
+        let lieuBrut = etiquette(/^lieu( de travail)?\s*:\s*/i)
           || suite.find((x) => /\(\d{2,3}\)|\b33\d{3}\b|gironde|bordeaux|m[ée]rignac|pessac|talence|b[eè]gles|l[ée]ognan|gradignan|villenave|cestas|t[ée]l[ée]travail/i.test(x)) || '';
-        const entreprise = etiquette(/^(employeur|entreprise|soci[ée]t[ée]|recruteur)\s*:\s*/i)
-          || suite.find((x) => x !== lieuBrut && x.length < 60 && !/:\s*/.test(x)) || '';
+        // Une ligne « 12,51 € de l’heure » est un salaire, pas un employeur
+        const estSalaire = (x) => /\d[\d\s\u202f\u00a0.,]*\s?(k\s?)?(€|eur\b|euros?)/i.test(x);
+        const salaire = etiquette(/^(salaire|r[ée]mun[ée]ration)\s*:\s*/i) || suite.find((x) => estSalaire(x) && x.length < 80) || '';
+        let entreprise = etiquette(/^(employeur|entreprise|soci[ée]t[ée]|recruteur)\s*:\s*/i)
+          || suite.find((x) => x !== lieuBrut && x !== salaire && x.length < 60 && !/:\s*/.test(x) && !estSalaire(x)) || '';
+        if (estSalaire(entreprise)) entreprise = '';
+        // Indeed : « Employeur - Ville (33) » sur une seule ligne
+        const employeurVille = !entreprise && lieuBrut.match(/^(.+?)\s+-\s+([^-]+\(\d{2,3}\))\s*$/);
+        if (employeurVille) { entreprise = employeurVille[1].trim(); lieuBrut = employeurVille[2].trim(); }
         const villeNom = lieuBrut.split(/[,·•|]| - /)[0].replace(/\((gironde|\d+)\)/i, '').replace(/\b\d{5}\b/, '').trim();
         const ville = villeNom ? await geocoderVille(villeNom) : null;
         out.push({
           id: 'AL' + Buffer.from(site[1] + cle).toString('base64url').slice(0, 40),
           source: `${site[1]} (alerte e-mail)`,
           intitule: libelle,
-          description: `Annonce reçue par alerte e-mail ${site[1]} le ${new Date(mail.date || msg.envelope?.date || Date.now()).toLocaleDateString('fr-FR')}.${entreprise ? '\nEmployeur : ' + entreprise : ''}${lieuBrut ? '\nLieu : ' + lieuBrut : ''}\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.`,
+          description: `Annonce reçue par alerte e-mail ${site[1]} le ${new Date(mail.date || msg.envelope?.date || Date.now()).toLocaleDateString('fr-FR')}.${entreprise ? '\nEmployeur : ' + entreprise : ''}${salaire ? '\nSalaire : ' + salaire : ''}${lieuBrut ? '\nLieu : ' + lieuBrut : ''}\nOuvre l’annonce pour lire le texte complet et le coller ici pour la lettre.`,
           entreprise, entrepriseDescription: '', entrepriseUrl: '',
           lieu: ville?.nom || lieuBrut || '',
           codePostal: '', lat: ville?.lat || null, lng: ville?.lng || null,
           zoneLarge: !ville, // les alertes sont déjà réglées sur la zone choisie
           typeContrat: /\bcdi\b/i.test(suite.join(' ')) ? 'CDI' : /\bcdd\b/i.test(suite.join(' ')) ? 'CDD' : '',
-          typeContratLibelle: '', dureeTravail: '', salaire: '', experience: '', metier: '',
+          typeContratLibelle: '', dureeTravail: '', salaire, experience: '', metier: '',
           dateCreation: new Date(mail.date || Date.now()).toISOString(),
           dateActualisation: new Date(mail.date || Date.now()).toISOString(),
           url: await lienFinal(lien),

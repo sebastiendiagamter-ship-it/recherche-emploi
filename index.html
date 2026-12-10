@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma recherche d'emploi</title>
 <meta name="theme-color" content="#1B2540">
-<meta name="version-appli" content="20261210-060055">
+<meta name="version-appli" content="20261210-060755">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -127,6 +127,8 @@ main{flex:1;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 14px calc(
 .offre:hover{border-color:#C9CEDC}
 .o-av{width:42px;height:42px;border-radius:13px;background:var(--pri-soft);color:var(--pri-fonce);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex:0 0 auto}
 .o-txt{flex:1;min-width:0}
+.o-sal{display:inline-block;margin-top:7px;padding:3px 9px;border-radius:999px;background:var(--or-soft,#F6EFDC);color:var(--or-fonce,#8A6A1F);font-size:13px;font-weight:700}
+.tag.sal{background:var(--or-soft,#F6EFDC);color:var(--or-fonce,#8A6A1F);font-weight:700}
 .o-info{font-size:13.5px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid #EEF0F5}
 .accueil{background:var(--ink);color:#fff;border-radius:18px;padding:20px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 .accueil h1{color:#fff;margin:0 0 4px}
@@ -896,6 +898,50 @@ function surligner(html) {
   const re = new RegExp(`(${mots.map((m) => m.slice(0, Math.max(5, m.length - 2)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})[\\wà-ÿ]*`, 'gi');
   return html.split(/(<[^>]+>)/).map((x) => (x.startsWith('<') ? x : x.replace(re, (m) => `<mark>${m}</mark>`))).join('');
 }
+// Salaire lisible d'une annonce : champ « salaire » nettoyé, sinon montant repéré dans le texte.
+const DEVISE_SAL = String.raw`(?:k\s?€|k(?=\s?(?:bruts?|annuels?|par an|\/\s?an|euros))|€|eur\b|euros?)`;
+const NOMBRE_SAL = String.raw`(?:\d{1,3}(?:[\s  .]\d{3})+|\d+)(?:[,.]\d{1,2})?`;
+const UNITE_SAL = /(bruts?|nets?|par\s+mois|\/\s*mois|mensuel|par\s+an\b|\/\s*an\b|annuel|par\s+ann[ée]e|de\s+l[’']heure|par\s+heure|\/\s*h(eure)?\b|horaire|par\s+jour|\/\s*jour|k\s?€)/i;
+const SUITE_UNITE = String.raw`(?:\s?(?:bruts?|nets?|par mois|\/\s?mois|mensuels?|par an\b|\/\s?an\b|annuels?|par ann[ée]e|de l[’']heure|par heure|\/\s?h(?:eure)?\b|par jour|\/\s?jour|sur \d+ mois|,?\s?soit))*`;
+function nettoyerSalaire(t) {
+  let s = String(t || '').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  let suffixe = '';
+  s = s.replace(/^(salaire|r[ée]mun[ée]ration)( annuel| mensuel)?( brut)?\s*:?\s*/i, (m) => {
+    if (/brut/i.test(m)) suffixe += ' brut';
+    if (/annuel/i.test(m)) suffixe += ' par an'; else if (/mensuel/i.test(m)) suffixe += ' par mois';
+    return '';
+  });
+  s = s.replace(/([a-zà-ÿ])([A-Z])[\s\S]*$/, '$1'); // texte collé : « par moisAvantages »
+  s = s.replace(/(\d)\s?EUR\b/gi, '$1 €').replace(/(\d+)\s?€\s?(\d{2})\b/g, '$1,$2 €').replace(/\bEUR\b/g, '€').replace(/(\d)\s?(€|euros?)/gi, '$1 €').replace(/(\d)\s?[kK]\s?€/g, '$1 k€').replace(/(\d)\s?[kK](?=\s?(bruts?|annuels?|par an|\/\s?an))/g, '$1 k€');
+  // On garde jusqu'au dernier montant et son unité (« par mois », « brut de l'heure »…), et rien après.
+  const fin = s.match(new RegExp(String.raw`^.*(?:k€|€)` + SUITE_UNITE, 'i'));
+  if (!fin) return '';
+  s = fin[0].replace(/,?\s?soit$/i, '').trim() + (suffixe && !UNITE_SAL.test(fin[0].replace(/k€/, '')) ? suffixe : '');
+  s = s.replace(/(\d) ?a ?(\d)/g, '$1 à $2').replace(/ a (\d)/g, ' à $1').replace(/,00 €/g, ' €').replace(/^de /, 'De ');
+  // Petits montants mensuels (mutuelle, prime, abonnement) : ce n'est pas un salaire
+  const nombres = [...s.matchAll(new RegExp(String.raw`(\d{1,3}(?:[\s  .]\d{3})+|\d+)(?:[,.](\d{1,2}))?\s?(k)?`, 'gi'))].map((m) => parseFloat(m[1].replace(/[\s  .]/g, '') + '.' + (m[2] || '0')) * (m[3] ? 1000 : 1));
+  const max = Math.max(0, ...nombres);
+  const horaire = /de l[’']heure|par heure|\/\s?h(eure)?\b|horaire/i.test(s), journalier = /par jour|\/\s?jour/i.test(s);
+  if (!horaire && !journalier && max < 500) return '';
+  if (/millions?|milliards?|\bHT\b/i.test(s)) return '';
+  return s.length > 60 ? s.slice(0, 57).replace(/\s\S*$/, '') + '…' : s;
+}
+function salaireDe(o) {
+  const direct = nettoyerSalaire(o.salaire);
+  if (direct) return direct;
+  const texte = String(o.description || '').replace(/[^\S\n]+/g, ' ');
+  // Montant accompagné d'une unité (brut, par mois, de l'heure…) ou annoncé par « salaire / rémunération »
+  const re = new RegExp(String.raw`(?:(salaire|r[ée]mun[ée]ration)[^.;€\d\n]{0,40})?((?:de |entre |à partir de |jusqu[’']à )?${NOMBRE_SAL}\s?${DEVISE_SAL}(?:\s?(?:à|a|et|-|–)\s?${NOMBRE_SAL}\s?${DEVISE_SAL})?[^.;\n]{0,30})`, 'gi');
+  for (const m of texte.matchAll(re)) {
+    const morceau = m[2];
+    if (!m[1] && !UNITE_SAL.test(morceau.slice(0, 45))) continue;
+    if (/mutuelle|prime|participation|ticket|titre|restau|indemnit|transport|forfait|abonnement|chiffre|budget|masse|capital|avis/i.test(texte.slice(Math.max(0, m.index - 50), m.index + m[0].length))) continue;
+    const s = nettoyerSalaire(morceau);
+    if (s) return s;
+  }
+  return '';
+}
 function classeScore(s) { return s >= 70 ? 'haut' : s >= 45 ? 'moyen' : ''; }
 function carteOffreHTML(o) {
   const e = etatOffre(o.id), c = candPourOffre(o.id), vue = S.offres[o.id]?.vue;
@@ -907,6 +953,7 @@ function carteOffreHTML(o) {
         ${NOUVELLES.has(o.id) ? '<div class="o-nouv">Nouvelle</div>' : ''}
         <h3>${esc(o.intitule)}</h3>
         <div class="o-meta">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(o.zoneLarge ? 'Gironde' : lieuCourt(o.lieu))}${o.dist != null ? ` · ${Math.round(o.dist)} km` : ''}</div>
+        ${salaireDe(o) ? `<div class="o-sal">💶 ${esc(salaireDe(o))}</div>` : ''}
       </div>
       <span class="score ${classeScore(o.score)}" title="Correspondance avec le profil"><b>${o.score}</b><small>sur 100</small></span>
     </div>
@@ -966,7 +1013,7 @@ function ouvrirOffre(id) {
   const dist = o.lat ? Math.round(distanceKm(S.zone, o)) : null;
   ouvrir(`
     <div class="f-entete"><div><h2>${esc(o.intitule)}</h2><div class="sous">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${dist != null ? ` · ${dist} km` : ''}</div></div><button class="fermer" data-act="fermer" aria-label="Fermer">×</button></div>
-    <div class="tags">${o.typeContratLibelle || o.typeContrat ? `<span class="tag pri">${esc(o.typeContratLibelle || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}${o.salaire ? `<span class="tag">💶 ${esc(o.salaire)}</span>` : ''}${o.experience ? `<span class="tag">${esc(o.experience)}</span>` : ''}<span class="tag">Publiée ${esc(ilya(o.dateCreation))}</span><span class="tag src">${esc(libelleSources(o))}</span></div>
+    <div class="tags">${o.typeContratLibelle || o.typeContrat ? `<span class="tag pri">${esc(o.typeContratLibelle || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}${salaireDe(o) ? `<span class="tag sal">💶 ${esc(salaireDe(o))}</span>` : ''}${o.experience ? `<span class="tag">${esc(o.experience)}</span>` : ''}<span class="tag">Publiée ${esc(ilya(o.dateCreation))}</span><span class="tag src">${esc(libelleSources(o))}</span></div>
     ${o.disparue ? '<div class="bandeau warn" style="margin-top:12px">⚠️ Cette annonce n’apparaît plus dans les recherches du robot : elle a peut-être été pourvue ou retirée (ou elle a plus d’un mois). Vérifie le lien avant de postuler.</div>' : ''}
     <div class="actions" style="margin:14px 0">
       ${o.url ? `<a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">${o.source === 'EURES' ? 'Voir l’annonce et postuler ↗' : 'Voir l’offre d’origine ↗'}</a>` : ''}
