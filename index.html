@@ -1117,7 +1117,7 @@ function codeFavori() {
   };
   return 'javascript:(' + f.toString().replace('APPLI', appli) + ')()';
 }
-const SITES = { 'indeed.': 'Indeed', 'francetravail.': 'France Travail', 'linkedin.': 'LinkedIn', 'hellowork.': 'Hellowork', 'welcometothejungle.': 'Welcome to the Jungle', 'apec.': 'Apec', 'monster.': 'Monster', 'jobteaser.': 'JobTeaser', 'leboncoin.': 'Leboncoin' };
+const SITES = { 'indeed.': 'Indeed', 'francetravail.': 'France Travail', 'linkedin.': 'LinkedIn', 'hellowork.': 'Hellowork', 'welcometothejungle.': 'Welcome to the Jungle', 'apec.': 'Apec', 'monster.': 'Monster', 'jobteaser.': 'JobTeaser', 'leboncoin.': 'Leboncoin', 'mobmi.interieur.': 'Ministère de l’Intérieur' };
 function siteDe(url) { const h = (() => { try { return new URL(url).hostname; } catch { return ''; } })(); const k = Object.keys(SITES).find((x) => h.includes(x)); return k ? SITES[k] : (h ? h.replace(/^www\./, '') : ''); }
 function analyserCollage(texte) {
   const url = (texte.match(/https?:\/\/[^\s<>"]+/) || [''])[0];

@@ -558,6 +558,7 @@ const SITES_ALERTES = [
   ['lasecurecrute', 'La Sécu recrute'], ['apec.fr', 'APEC'], ['indeed', 'Indeed'], ['linkedin', 'LinkedIn'],
   ['welcometothejungle', 'Welcome to the Jungle'], ['hellowork', 'Hellowork'], ['francetravail', 'France Travail'],
   ['emploi-territorial', 'Emploi territorial'], ['jobteaser', 'JobTeaser'], ['monster', 'Monster'], ['meteojob', 'Meteojob'], ['cadremploi', 'Cadremploi'],
+  ['mobmi.interieur', 'Ministère de l’Intérieur (MobMI)'],
 ];
 const LIBELLES_A_IGNORER = /^(voir|postuler|consulter|d[ée]couvrir|se d[ée]sabonner|d[ée]sabonnement|g[ée]rer|modifier|param[eè]tres|afficher|plus d|toutes les|mon compte|connexion|t[ée]l[ée]charger|confidentialit|aide|contact|cliquez|ici$|en savoir|apply|view|see all|unsubscribe|manage)/i;
 // Les alertes passent par des liens de suivi propres au destinataire : on suit la redirection
