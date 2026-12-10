@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma recherche d'emploi</title>
 <meta name="theme-color" content="#1B2540">
-<meta name="version-appli" content="20261210-063430">
+<meta name="version-appli" content="20261210-085929">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -498,6 +498,46 @@ function reprendreIdsFusionnes() {
 // Nouvelles annonces : celles apparues depuis un passage du robot vu sur cet appareil.
 // Elles restent « nouvelles » d'un passage à l'autre tant qu'elles ne sont ni gardées ni écartées.
 let NOUVELLES = new Set();
+/* ----- Temps de trajet en voiture (service gratuit OSRM, sans clé) ----- */
+// Calculé une seule fois par lieu et retenu sur l'appareil ; recalculé si le point de départ change.
+const cleLieu = (o) => `${(+o.lng).toFixed(3)},${(+o.lat).toFixed(3)}`;
+const lieuPrecis = (o) => o.lat && o.lng && !o.zoneLarge;
+let calculTrajetsEnCours = false, echecTrajets = 0;
+function trajetDe(o) {
+  if (!lieuPrecis(o)) return null;
+  const t = D.trajets;
+  if (!t || t.depart !== cleLieu(S.zone)) return null;
+  return t.lieux[cleLieu(o)] || null; // [minutes, km par la route]
+}
+const texteTrajet = (tr) => tr[0] < 60 ? `${tr[0]} min` : `${Math.floor(tr[0] / 60)} h ${String(tr[0] % 60).padStart(2, '0')}`;
+async function calculerTrajets() {
+  if (calculTrajetsEnCours || !S.zone?.lat || Date.now() - echecTrajets < 10 * 60000) return;
+  const depart = cleLieu(S.zone);
+  if (!D.trajets || D.trajets.depart !== depart) D.trajets = { depart, lieux: {} };
+  const manquants = [...new Map([...OFFRES, ...toutesOffres()].filter(lieuPrecis).map((o) => [cleLieu(o), o])).keys()].filter((k) => !D.trajets.lieux[k]);
+  if (!manquants.length) return;
+  calculTrajetsEnCours = true;
+  try {
+    for (let i = 0; i < manquants.length; i += 90) {
+      const lot = manquants.slice(i, i + 90);
+      const r = await fetch(`https://router.project-osrm.org/table/v1/driving/${depart};${lot.join(';')}?sources=0&annotations=duration,distance`);
+      if (!r.ok) throw new Error('OSRM ' + r.status);
+      const j = await r.json();
+      if (j.code !== 'Ok') throw new Error('OSRM ' + j.code);
+      lot.forEach((k, n) => {
+        const sec = j.durations[0][n + 1], m = j.distances?.[0]?.[n + 1];
+        if (sec != null) D.trajets.lieux[k] = [Math.max(1, Math.round(sec / 60)), m != null ? Math.round(m / 1000) : null];
+      });
+    }
+    enregistrerAppareil();
+    journalDev('info', `Temps de trajet calculés pour ${manquants.length} lieu${manquants.length > 1 ? 'x' : ''}`);
+    if (vueCourante === 'offres') rendre();
+  } catch (err) {
+    echecTrajets = Date.now();
+    journalDev('erreur', 'Temps de trajet indisponibles : ' + err.message);
+  } finally { calculTrajetsEnCours = false; }
+}
+
 function majNouveautes() {
   if (!META?.genere) return;
   const ids = OFFRES.map((o) => o.id);
@@ -649,6 +689,7 @@ function rendre() {
   $('#navDev').hidden = !D.dev;
   ({ offres: vueOffres, candidatures: vueCandidatures, bilan: vueBilan, reglages: vueReglages, dev: vueDev })[vueCourante]();
   majBadges();
+  if (vueCourante === 'offres' && OFFRES.length) calculerTrajets();
 }
 function majBadges() {
   const n = toutesOffres().filter((o) => o.score >= 0 && dansZone(o) && !etatOffre(o.id) && !S.offres[o.id]?.vue).length;
@@ -974,7 +1015,7 @@ function carteOffreHTML(o) {
       <div class="o-txt">
         ${NOUVELLES.has(o.id) ? '<div class="o-nouv">Nouvelle</div>' : ''}
         <h3>${esc(o.intitule)}</h3>
-        <div class="o-meta">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(o.zoneLarge ? 'Gironde' : lieuCourt(o.lieu))}${o.dist != null ? ` · ${Math.round(o.dist)} km` : ''}</div>
+        <div class="o-meta">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(o.zoneLarge ? 'Gironde' : lieuCourt(o.lieu))}${o.dist != null ? ` · ${Math.round(o.dist)} km` : ''}${trajetDe(o) ? ` · 🚗 ${texteTrajet(trajetDe(o))}` : ''}</div>
         ${salaireDe(o) ? `<div class="o-sal">💶 ${esc(salaireDe(o))}</div>` : ''}
       </div>
       <span class="score ${classeScore(o.score)}" title="Correspondance avec le profil"><b>${o.score}</b><small>sur 100</small></span>
@@ -1035,7 +1076,7 @@ function ouvrirOffre(id) {
   const dist = o.lat ? Math.round(distanceKm(S.zone, o)) : null;
   ouvrir(`
     <div class="f-entete"><div><h2>${esc(o.intitule)}</h2><div class="sous">${esc(o.entreprise || 'Entreprise non précisée')} · ${esc(lieuCourt(o.lieu))}${dist != null ? ` · ${dist} km` : ''}</div></div><button class="fermer" data-act="fermer" aria-label="Fermer">×</button></div>
-    <div class="tags">${o.typeContratLibelle || o.typeContrat ? `<span class="tag pri">${esc(o.typeContratLibelle || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}${salaireDe(o) ? `<span class="tag sal">💶 ${esc(salaireDe(o))}</span>` : ''}${o.experience ? `<span class="tag">${esc(o.experience)}</span>` : ''}<span class="tag">Publiée ${esc(ilya(o.dateCreation))}</span><span class="tag src">${esc(libelleSources(o))}</span></div>
+    <div class="tags">${o.typeContratLibelle || o.typeContrat ? `<span class="tag pri">${esc(o.typeContratLibelle || o.typeContrat)}</span>` : ''}${o.dureeTravail ? `<span class="tag">${esc(o.dureeTravail)}</span>` : ''}${salaireDe(o) ? `<span class="tag sal">💶 ${esc(salaireDe(o))}</span>` : ''}${trajetDe(o) ? `<span class="tag" title="Depuis ton point de départ, sans les bouchons">🚗 ${texteTrajet(trajetDe(o))} en voiture${trajetDe(o)[1] != null ? ` (${trajetDe(o)[1]} km)` : ''}</span>` : ''}${o.experience ? `<span class="tag">${esc(o.experience)}</span>` : ''}<span class="tag">Publiée ${esc(ilya(o.dateCreation))}</span><span class="tag src">${esc(libelleSources(o))}</span></div>
     ${o.disparue ? '<div class="bandeau warn" style="margin-top:12px">⚠️ Cette annonce n’apparaît plus dans les recherches du robot : elle a peut-être été pourvue ou retirée (ou elle a plus d’un mois). Vérifie le lien avant de postuler.</div>' : ''}
     <div class="actions" style="margin:14px 0">
       ${o.url ? `<a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">${o.source === 'EURES' ? 'Voir l’annonce et postuler ↗' : 'Voir l’offre d’origine ↗'}</a>` : ''}
