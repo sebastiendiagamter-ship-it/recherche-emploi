@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-17T05:54:53.798Z",
+ "genere": "2026-12-18T05:54:57.490Z",
  "source": "La Bonne Boîte – France Travail",
  "metiers": [
   "responsable recouvrement",
@@ -48,7 +48,7 @@
   "chef de service administratif",
   "responsable france services"
  ],
- "nombre": 1995,
+ "nombre": 1994,
  "entreprises": [
   {
    "id": "LBB83902642400086",
@@ -4526,6 +4526,7 @@
    "fort": false,
    "metiers": [
     "chargée d'amélioration continue",
+    "assistante administrative",
     "formatrice",
     "chargée de formation",
     "formatrice professionnelle",
@@ -19593,7 +19594,6 @@
    "potentiel": 6.749950422100001,
    "fort": false,
    "metiers": [
-    "assistante administrative",
     "coordinatrice d'agence",
     "coordinatrice pédagogique",
     "manager administratif",
@@ -26558,27 +26558,6 @@
     "secrétaire de mairie"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/42121447900014"
-  },
-  {
-   "id": "LBB38258912500055",
-   "siret": "38258912500055",
-   "nom": "REGAZ - BORDEAUX",
-   "enseigne": "",
-   "secteur": "Distribution de combustibles gazeux par conduites",
-   "effectif": "250 à 499 salariés",
-   "ville": "Bordeaux",
-   "codePostal": "33300",
-   "lat": 44.8844,
-   "lng": -0.549937,
-   "potentiel": 4.2332810787,
-   "fort": false,
-   "metiers": [
-    "chargée de recouvrement",
-    "chargée de mission qualité",
-    "attachée de direction",
-    "chargée de relations entreprises"
-   ],
-   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/38258912500055"
   },
   {
    "id": "LBB50069385800010",
@@ -37169,6 +37148,26 @@
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/91350109400027"
   },
   {
+   "id": "LBB52913659000039",
+   "siret": "52913659000039",
+   "nom": "AQUALITY FRANCE",
+   "enseigne": "",
+   "secteur": "Commerce de gros (commerce interentreprises) non spécialisé",
+   "effectif": "3 à 5 salariés",
+   "ville": "Talence",
+   "codePostal": "33400",
+   "lat": 44.8208,
+   "lng": -0.595359,
+   "potentiel": 1.3739542425,
+   "fort": false,
+   "metiers": [
+    "office manager",
+    "gestionnaire de droits",
+    "attachée de direction"
+   ],
+   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/52913659000039"
+  },
+  {
    "id": "LBB31034656400084",
    "siret": "31034656400084",
    "nom": "CMS VACANCES",
@@ -37823,25 +37822,6 @@
     "gestionnaire de droits"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/48380506500024"
-  },
-  {
-   "id": "LBB52913659000039",
-   "siret": "52913659000039",
-   "nom": "AQUALITY FRANCE",
-   "enseigne": "",
-   "secteur": "Commerce de gros (commerce interentreprises) non spécialisé",
-   "effectif": "3 à 5 salariés",
-   "ville": "Talence",
-   "codePostal": "33400",
-   "lat": 44.8208,
-   "lng": -0.595359,
-   "potentiel": 1.2031838378,
-   "fort": false,
-   "metiers": [
-    "office manager",
-    "gestionnaire de droits"
-   ],
-   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/52913659000039"
   },
   {
    "id": "LBB41953359100022",
