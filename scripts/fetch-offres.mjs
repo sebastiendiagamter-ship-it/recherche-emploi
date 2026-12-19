@@ -672,7 +672,13 @@ async function alertesEmail() {
       const vus = new Set();
       for (const m of html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
         const lien = m[1].replace(/&amp;/g, '&');
-        const libelle = sansHtml(m[2]).replace(/\s+/g, ' ').trim();
+        // Certaines alertes (Jooble) mettent toute la carte dans le lien : intitulé, salaire, employeur, lieu
+        // dans des éléments séparés. On les découpe : la 1re ligne est l'intitulé, les suivantes complètent.
+        const separe = site[1] === 'Jooble' ? /<[^>]+>/g : /<(?:br|\/?(?:div|p|td|tr|li|table|h\d))\b[^>]*>/gi;
+        const blocs = sansHtml(m[2].replace(separe, '\n')).split('\n').map((x) => x.replace(/\s+/g, ' ').trim())
+          .filter((x) => x && /[\p{L}\d]/u.test(x) && !/^[•·|-]$/.test(x));
+        const libelle = (blocs.length > 1 ? blocs[0] : sansHtml(m[2])).replace(/\s+/g, ' ').trim();
+        const blocsSuite = blocs.slice(1).map((x) => x.replace(/^[•·]\s*/, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?/gu, '').trim()).filter((x) => x.length > 1 && !/^sugg[ée]r[ée]$/i.test(x));
         if (libelle.length < 6 || libelle.length > 140 || LIBELLES_A_IGNORER.test(libelle) || !/^https?:/.test(lien)) continue;
         if (PAS_UNE_ANNONCE.test(libelle)) continue;
         if (/^[\w.-]+\.[a-z]{2,4}$/i.test(libelle) || /espace personnel|formulaire|connect|mot de passe|politique|mentions l|cgu|cookies|cliquez|abonnement|newsletter/i.test(libelle)) continue;
@@ -681,7 +687,7 @@ async function alertesEmail() {
         if (vus.has(cle)) continue;
         vus.add(cle);
         const i = lignesTexte.findIndex((x) => norm(x).includes(cle));
-        const suite = i >= 0 ? lignesTexte.slice(i + 1, i + 4).filter((x) => !/^https?:|^\[|^\(http/.test(x)) : [];
+        const suite = blocsSuite.length ? blocsSuite.slice(0, 5) : i >= 0 ? lignesTexte.slice(i + 1, i + 4).filter((x) => !/^https?:|^\[|^\(http/.test(x)) : [];
         const etiquette = (re) => { const l = suite.find((x) => re.test(x)); return l ? l.replace(re, '').trim() : ''; };
         let lieuBrut = etiquette(/^lieu( de travail)?\s*:\s*/i)
           || suite.find((x) => /\(\d{2,3}\)|\b33\d{3}\b|gironde|bordeaux|m[ée]rignac|pessac|talence|b[eè]gles|l[ée]ognan|gradignan|villenave|cestas|t[ée]l[ée]travail/i.test(x)) || '';
