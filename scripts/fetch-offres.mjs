@@ -689,13 +689,18 @@ async function alertesEmail() {
         const i = lignesTexte.findIndex((x) => norm(x).includes(cle));
         const suite = blocsSuite.length ? blocsSuite.slice(0, 5) : i >= 0 ? lignesTexte.slice(i + 1, i + 4).filter((x) => !/^https?:|^\[|^\(http/.test(x)) : [];
         const etiquette = (re) => { const l = suite.find((x) => re.test(x)); return l ? l.replace(re, '').trim() : ''; };
-        let lieuBrut = etiquette(/^lieu( de travail)?\s*:\s*/i)
-          || suite.find((x) => /\(\d{2,3}\)|\b33\d{3}\b|gironde|bordeaux|m[ée]rignac|pessac|talence|b[eè]gles|l[ée]ognan|gradignan|villenave|cestas|t[ée]l[ée]travail/i.test(x)) || '';
-        // Une ligne « 12,51 € de l’heure » est un salaire, pas un employeur
+        // Une ligne « 12,51 € de l’heure » est un salaire, pas un employeur ni un lieu
         const estSalaire = (x) => /\d[\d\s\u202f\u00a0.,]*\s?(k\s?)?(€|eur\b|euros?)/i.test(x);
+        const RE_LIEU = /\(\d{2,3}\)|\b33\d{3}\b|gironde|bordeaux|m[ée]rignac|pessac|talence|b[eè]gles|l[ée]ognan|gradignan|villenave|cestas|t[ée]l[ée]travail/i;
+        const candidatsLieu = suite.filter((x) => !estSalaire(x) && RE_LIEU.test(x));
+        // Une ligne qui n'est qu'une ville (« Bordeaux », « Pessac, Gironde ») ou une durée (« 13 min ») n'est pas un employeur
+        const pasEmployeur = (x) => /,\s*gironde\b/i.test(x) || /^\d+\s*(min|h|km|jours?|semaines?|mois)\b/i.test(x)
+          || (RE_LIEU.test(x) && x.split(/\s+/).length <= 3 && !/\b(sas|sa|sarl|rh|interim|intérim|groupe|services?)\b/i.test(x));
+        let lieuBrut = etiquette(/^lieu( de travail)?\s*:\s*/i)
+          || candidatsLieu.find((x) => /,\s*gironde\b|\(\d{2,3}\)\s*$/i.test(x)) || candidatsLieu.find(pasEmployeur) || candidatsLieu[0] || '';
         const salaire = etiquette(/^(salaire|r[ée]mun[ée]ration)\s*:\s*/i) || suite.find((x) => estSalaire(x) && x.length < 80) || '';
         let entreprise = etiquette(/^(employeur|entreprise|soci[ée]t[ée]|recruteur)\s*:\s*/i)
-          || suite.find((x) => x !== lieuBrut && x !== salaire && x.length < 60 && !/:\s*/.test(x) && !estSalaire(x)) || '';
+          || suite.find((x) => x !== lieuBrut && x !== salaire && x.length < 60 && !/:\s*/.test(x) && !estSalaire(x) && !pasEmployeur(x)) || '';
         if (estSalaire(entreprise)) entreprise = '';
         // Indeed : « Employeur - Ville (33) » sur une seule ligne
         const employeurVille = !entreprise && lieuBrut.match(/^(.+?)\s+-\s+([^-]+\(\d{2,3}\))\s*$/);
