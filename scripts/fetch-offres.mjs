@@ -601,7 +601,7 @@ const SITES_ALERTES = [
   ['lasecurecrute', 'La Sécu recrute'], ['apec.fr', 'APEC'], ['indeed', 'Indeed'], ['linkedin', 'LinkedIn'],
   ['welcometothejungle', 'Welcome to the Jungle'], ['hellowork', 'Hellowork'], ['francetravail', 'France Travail'],
   ['emploi-territorial', 'Emploi territorial'], ['jobteaser', 'JobTeaser'], ['monster', 'Monster'], ['meteojob', 'Meteojob'], ['cadremploi', 'Cadremploi'],
-  ['mobmi.interieur', 'Ministère de l’Intérieur (MobMI)'],
+  ['mobmi.interieur', 'Ministère de l’Intérieur (MobMI)'], ['jooble', 'Jooble'],
 ];
 // Liens des e-mails d'alerte qui ne sont pas des annonces (réglages, appli, articles de la newsletter…)
 const PAS_UNE_ANNONCE = /pr[ée]f[ée]rences|d[ée]sabonner|d[ée]sinscri|mes alertes|g[ée]rer|conditions d|google play|app ?store|questions et contacts|aide et contact|vous avez un message|rechercher|derniers jours|depuis hier|afficher tous|tous les emplois|t[ée]l[ée]charge|recruteur veut|c'est fou|^non ?\?|\?$|\s:\s/i;
@@ -676,7 +676,7 @@ async function alertesEmail() {
         if (libelle.length < 6 || libelle.length > 140 || LIBELLES_A_IGNORER.test(libelle) || !/^https?:/.test(lien)) continue;
         if (PAS_UNE_ANNONCE.test(libelle)) continue;
         if (/^[\w.-]+\.[a-z]{2,4}$/i.test(libelle) || /espace personnel|formulaire|connect|mot de passe|politique|mentions l|cgu|cookies|cliquez|abonnement|newsletter/i.test(libelle)) continue;
-        if (/unsubscribe|desabonn|preferences|privacy|confidential|mailto:/i.test(lien)) continue;
+        if (/unsubscribe|desabonn|preferences|privacy|confidential|mailto:|trustpilot|onelink\.me|help\.jooble|apps\.apple|play\.google|\/(settings|subscriptions?|alerts?)\b/i.test(lien)) continue;
         const cle = norm(libelle);
         if (vus.has(cle)) continue;
         vus.add(cle);
@@ -862,7 +862,7 @@ const sources = [];
 let precedent = [], fichierPrecedent = {};
 try { fichierPrecedent = JSON.parse(await readFile(new URL('../data/offres.json', import.meta.url), 'utf8')); precedent = fichierPrecedent.offres || []; } catch {}
 const deLaSource = (nom, o) => [o.source, ...(o.autresSources || []).map((x) => x.source)].some((s) =>
-  nom === 'Alertes e-mail' ? /alerte e-mail/.test(s || '') : String(s || '').startsWith(nom));
+  nom === 'Alertes e-mail' ? /alerte e-mail/.test(s || '') : String(s || '').startsWith(nom) && !/alerte e-mail/.test(s || ''));
 // Annonces d'une source dans le fichier de la veille (encore récentes), sans les fusions de doublons
 function reprendreDeLaVeille(nom) {
   const limite = Date.now() - joursMax * 864e5;
@@ -1068,7 +1068,7 @@ function exigeLangue(o, normer) {
 {
   const ex = config.exclusions || {};
   const mots = (ex.mots || []).map(norm).filter(Boolean), emp = (ex.employeurs || []).map(norm).filter(Boolean);
-  const siteDe = (src) => (/^Jooble \((.+)\)/.exec(src) || [])[1] || String(src).replace(/ \(alerte e-mail\)$/, '');
+  const siteDe = (src) => (/alerte e-mail/.test(src) ? '' : (/^Jooble \((.+)\)/.exec(src) || [])[1]) || String(src).replace(/ \(alerte e-mail\)$/, '');
   const avant = offres.length;
   for (let i = offres.length - 1; i >= 0; i--) {
     const o = offres[i], t = ` ${norm(o.intitule)} `, e = norm(o.entreprise);
