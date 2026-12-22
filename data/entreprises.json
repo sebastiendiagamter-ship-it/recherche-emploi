@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-21T06:11:23.393Z",
+ "genere": "2026-12-22T12:44:22.124Z",
  "source": "La Bonne Boîte – France Travail",
  "metiers": [
   "responsable recouvrement",
@@ -48,7 +48,7 @@
   "chef de service administratif",
   "responsable france services"
  ],
- "nombre": 1994,
+ "nombre": 1993,
  "entreprises": [
   {
    "id": "LBB83902642400086",
@@ -6509,6 +6509,7 @@
    "fort": false,
    "metiers": [
     "chargée de pilotage",
+    "assistante de direction",
     "attachée de direction"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/43873682900021"
@@ -26423,24 +26424,6 @@
     "gestionnaire recouvrement"
    ],
    "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/45371218400069"
-  },
-  {
-   "id": "LBB72202964200153",
-   "siret": "72202964200153",
-   "nom": "WELCOME",
-   "enseigne": "COLUMBUS CAFE",
-   "secteur": "Restauration de type rapide",
-   "effectif": "",
-   "ville": "Bordeaux",
-   "codePostal": "33000",
-   "lat": 44.8381,
-   "lng": -0.573939,
-   "potentiel": 4.280780446899999,
-   "fort": false,
-   "metiers": [
-    "assistante de direction"
-   ],
-   "url": "https://annuaire-entreprises.data.gouv.fr/etablissement/72202964200153"
   },
   {
    "id": "LBB39921559900016",
